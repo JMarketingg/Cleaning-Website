@@ -293,7 +293,7 @@
     if (value('email')) lines.push(['Email', value('email')]);
     lines.push(['Equipment', label('equipment')]);
     if (addonText()) lines.push(['Add-ons', addonText()]);
-    if (value('notes')) lines.push(['Notes', value('notes')]);
+    if (allNotes()) lines.push(['Notes', allNotes()]);
     lines.push(['Payment', label('payment')]);
     if (promo()) lines.push(['Promo code', promo().code]);
     return lines;
@@ -363,13 +363,27 @@
       service: label('service'), place: isItems() ? (isSofa() ? 'Items: ' : 'Aircon: ') + itemText() : label('place'),
       bedrooms: isOffice || isItems() ? '' : label('bedrooms'), bathrooms: isOffice || isItems() ? '' : label('bathrooms'), office_size: isOffice ? label('office_size') : '',
       frequency: label('frequency'), date: value('date'), time: label('time'), building: fullAddress(),
-      notes: [value('payment') ? 'Payment: ' + label('payment') : '', addonText() ? 'Add-ons: ' + addonText() : '', value('notes')].filter(Boolean).join('\n') };
+      notes: [value('payment') ? 'Payment: ' + label('payment') : '', addonText() ? 'Add-ons: ' + addonText() : '', allNotes()].filter(Boolean).join('\n') };
     try { fetch(CRM_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(function () {}); } catch (e) {}
   }
   var progressTimer = null;
   function saveProgressSoon() { clearTimeout(progressTimer); progressTimer = setTimeout(sendProgress, 800); }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') sendProgress(); });
   function readVid() { try { return localStorage.getItem('th_vid') || ''; } catch (e) { return ''; } }
+
+  // Tap-to-add notes: picked chips go into the notes sent with the booking.
+  var chips = [].slice.call(document.querySelectorAll('#bk-chips .bk-chip'));
+  chips.forEach(function (c) {
+    c.addEventListener('click', function () {
+      c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+      var ph = document.getElementById('bk-pest-hint');
+      if (ph) ph.hidden = !chips.some(function (x) { return /cockroach/i.test(x.textContent) && x.getAttribute('aria-pressed') === 'true'; });
+    });
+  });
+  function allNotes() { return [chipNotes(), value('notes')].filter(Boolean).join('. '); }
+  function chipNotes() {
+    return chips.filter(function (c) { return c.getAttribute('aria-pressed') === 'true'; }).map(function (c) { return c.textContent; }).join(', ');
+  }
 
   // Optional photos (up to 10), shrunk on the phone and uploaded to the CRM with the lead.
   var photoBusy = 0, photoCount = 0, photosLater = false;
@@ -442,7 +456,7 @@
       date: value('date'),
       time: label('time'),
       building: fullAddress(),
-      notes: [value('notes')].concat(extra).filter(Boolean).join('\n'),
+      notes: [allNotes()].concat(extra).filter(Boolean).join('\n'),
       channel: 'website',
       stage: 'hot', lead_id: leadId, email: value('email'), vid: readVid(),
       ref: document.referrer
@@ -465,7 +479,7 @@
 
   // The equipment choice rides along in the notes, so it reaches the owner, the CRM and the cleaner.
   function notesWithEquipment() {
-    return ['Equipment: ' + label('equipment'), (form.elements.same_cleaner && form.elements.same_cleaner.checked) ? 'Same cleaner: yes, if possible (returning customer)' : '', (form.elements.package && form.elements.package.checked && !document.getElementById('bk-pkg').hidden) ? 'Package: 4 visits prepaid (5% off)' : '', addonText() ? 'Add-ons: ' + addonText() : '', photoCount ? 'Photos: ' + photoCount + ' (in the CRM)' : (photosLater ? 'Photos: optional, may send later (OK to confirm without)' : ''), value('notes')].filter(Boolean).join('\n');
+    return ['Equipment: ' + label('equipment'), (form.elements.same_cleaner && form.elements.same_cleaner.checked) ? 'Same cleaner: yes, if possible (returning customer)' : '', (form.elements.package && form.elements.package.checked && !document.getElementById('bk-pkg').hidden) ? 'Package: 4 visits prepaid (5% off)' : '', addonText() ? 'Add-ons: ' + addonText() : '', photoCount ? 'Photos: ' + photoCount + ' (in the CRM)' : (photosLater ? 'Photos: optional, may send later (OK to confirm without)' : ''), allNotes()].filter(Boolean).join('\n');
   }
 
   var sending = false;

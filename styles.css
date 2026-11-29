@@ -1128,3 +1128,8 @@ html:not(.js) .checklist-panels { display: grid; gap: 24px; }
 
 /* Option text with bold words inside: keep it one flowing sentence (the option box is a flex row). */
 .bk-option .bk-txt { font-style: normal; display: block; }
+
+.bk-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+.bk-chip { font: inherit; font-size: 14px; font-weight: 500; padding: 9px 14px; min-height: 40px; border-radius: 999px; border: 1.5px solid #c9c4b4; background: #fff; color: #26372D; cursor: pointer; }
+.bk-chip[aria-pressed="true"] { background: #26372D; border-color: #26372D; color: #fff; }
+.bk-chip:focus-visible { outline: 3px solid #849078; outline-offset: 2px; }

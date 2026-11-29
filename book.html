@@ -12,7 +12,7 @@
 <link rel="canonical" href="https://tidyhausph.com/book">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script>document.documentElement.classList.add('js')</script>
-<link rel="stylesheet" href="styles.css?v=20261123d">
+<link rel="stylesheet" href="styles.css?v=20261129a">
 </head>
 <body>
 
@@ -243,7 +243,21 @@
           <button type="button" class="btn btn-secondary btn-small" id="bk-photo-later">I'll send them later on Messenger, WhatsApp or Viber</button>
         </div>
       </div>
-      <label class="bk-field">Anything we should know? <span class="bk-optional">(optional)</span><textarea name="notes" rows="3" maxlength="500"></textarea></label>
+      <div class="bk-field">Anything we should know? <span class="bk-optional">(optional, tap all that apply)</span>
+        <div class="bk-chips" id="bk-chips">
+          <button type="button" class="bk-chip" aria-pressed="false">Has pets</button>
+          <button type="button" class="bk-chip" aria-pressed="false">Has cockroaches or ants</button>
+          <button type="button" class="bk-chip" aria-pressed="false">Hasn't been cleaned in a while</button>
+          <button type="button" class="bk-chip" aria-pressed="false">A bit cluttered</button>
+          <button type="button" class="bk-chip" aria-pressed="false">Focus on the kitchen</button>
+          <button type="button" class="bk-chip" aria-pressed="false">Focus on the bathroom</button>
+          <button type="button" class="bk-chip" aria-pressed="false">Someone will be home</button>
+          <button type="button" class="bk-chip" aria-pressed="false">No one home, key with the guard</button>
+        </div>
+        <p class="bk-hint" id="bk-pest-hint" hidden>We'll clean the kitchen, cabinets and corners well, which helps, but we don't do pest control or spraying.</p>
+        <label class="visually-hidden" for="bk-notes">Other notes</label>
+        <textarea id="bk-notes" name="notes" rows="2" maxlength="500" placeholder="Anything else? (optional)"></textarea>
+      </div>
       <p class="bk-hint">For safety, don't include door codes here. Give them in person or leave them with your building's guard or reception.</p>
     </fieldset>
     <div class="bk-step" data-key="review" hidden>
@@ -379,7 +393,7 @@
 
   })();
 </script>
-<script src="book.js?v=20261129a"></script>
+<script src="book.js?v=20261129b"></script>
 <script src="/track.js" defer></script>
 <script src="/site.js" defer></script>
 </body>
