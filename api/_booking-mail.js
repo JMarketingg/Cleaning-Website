@@ -77,6 +77,14 @@ function depositReminder(d) {
   return { subject: `Your appointment is NOT reserved yet: ${d.date}`, html };
 }
 
+// Overtime note. Skipped for per-unit services (aircon, sofa/mattress/carpet).
+function overtimeLine(d) {
+  if (/aircon|sofa|mattress|carpet|upholster/i.test(d.service || '')) return '';
+  const h = Number(d.hours) || 0;
+  const inc = h ? `Your price includes about <strong>${h % 1 ? h.toFixed(1) : h} hour${h === 1 ? '' : 's'}</strong> of cleaning. ` : '';
+  return `${inc}If more time is needed, it's <strong>₱300 per hour per cleaner</strong>, and we'll always ask you first.`;
+}
+
 function confirmed(d) {
   const paid = Number(d.amount_paid) || 0, rest = Math.max(0, (Number(d.price) || 0) - paid);
   const first = mail.firstName(d.name);
@@ -88,6 +96,7 @@ function confirmed(d) {
     intro: `We received your ${rest ? 'deposit' : 'payment'}, so your cleaning is <strong>confirmed</strong>${d.ref ? `. Your booking reference is <strong style="white-space:nowrap;">${mail.esc(d.ref)}</strong>` : ''}.`,
     body: mail.card([...qty(d), ['Price', peso(d.price)], ['Paid', peso(paid)], rest ? ['Rest, on the day', peso(rest)] : ['', ''], ['Payment', d.payment], ['Notes', d.notes]]) +
       (rest ? mail.section('Paying the rest', payBox(d, rest, `Please pay the rest, <strong>${mail.esc(peso(rest))}</strong>, on the day (before or after the cleaning)`)) : '') +
+      (overtimeLine(d) ? mail.section('If more time is needed', P(overtimeLine(d))) : '') +
       (cal ? `<p style="margin:16px 0 0;">${mail.button(cal, 'Google Calendar')}&nbsp; ${mail.button(ics, 'Apple or Outlook calendar')}</p>` : '') +
       mail.section("What we'll clean", mail.list([
         '<strong>Living areas:</strong> dust shelves and surfaces, wipe tables, sweep and mop, tidy up, take out the trash',
@@ -121,7 +130,7 @@ function fromBooking(b) {
     id: b.id, name: b.customer && b.customer.name, email: b.customer && b.customer.email,
     service: (b.service && b.service.name) || m.service || 'Cleaning', date,
     time: b.scheduled_at ? tm(b.scheduled_at) + (b.scheduled_end ? ' to ' + tm(b.scheduled_end) : '') : '',
-    start: b.scheduled_at, address: b.address_line1, size, price: Number(b.price) || 0, amount_paid: Number(b.amount_paid) || 0,
+    start: b.scheduled_at, hours: b.scheduled_at && b.scheduled_end ? Math.round((Date.parse(b.scheduled_end) - Date.parse(b.scheduled_at)) / 1800000) / 2 : 0, address: b.address_line1, size, price: Number(b.price) || 0, amount_paid: Number(b.amount_paid) || 0,
     payment: m.payment || '', notes: b.customer_notes || '', ref: /^TH-[A-Z0-9]{6}$/.test(m.ref || '') ? m.ref : '',
     requested_at: m.deposit_requested_at || null,
     ref_code: (b.customer && b.customer.metadata && b.customer.metadata.ref_code) || ''
