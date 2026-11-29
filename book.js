@@ -118,8 +118,8 @@
       if (!value('unit')) return 'Add your unit or floor number.';
       if (!value('building')) return 'Add your building and street.';
       if (photoBusy) return 'Wait a moment, your photos are still uploading.';
-      // Deep and move-in/out: ask for photos once; they can choose to send them later.
-      if (['deep', 'move'].indexOf(value('service')) !== -1 && !photoCount && !photosLater) {
+      // Deep cleaning only: ask for photos once; they can choose to send them later.
+      if (value('service') === 'deep' && !photoCount && !photosLater) {
         var box = document.getElementById('bk-photo-ask'); if (box) box.hidden = false;
         return 'Please add photos, or choose to send them later.';
       }
@@ -424,7 +424,7 @@
     extra.push('Equipment: ' + label('equipment'));
     if (addonText()) extra.push('Add-ons: ' + addonText());
     if (photoCount) extra.push('Photos: ' + photoCount + ' (in the CRM)');
-    else if (photosLater) extra.push('Photos: will send later (ask before confirming)');
+    else if (photosLater) extra.push('Photos: optional, may send later (OK to confirm without)');
     if (promo()) extra.push('Promo: ' + promo().code + (promo().referral ? ' (referral)' : ''));
     if (form.elements.same_cleaner && form.elements.same_cleaner.checked) extra.push('Same cleaner: yes, if possible (returning customer)');
     if (form.elements.package && form.elements.package.checked && !document.getElementById('bk-pkg').hidden) extra.push('Package: 4 visits prepaid (5% off)');
@@ -465,7 +465,7 @@
 
   // The equipment choice rides along in the notes, so it reaches the owner, the CRM and the cleaner.
   function notesWithEquipment() {
-    return ['Equipment: ' + label('equipment'), (form.elements.same_cleaner && form.elements.same_cleaner.checked) ? 'Same cleaner: yes, if possible (returning customer)' : '', (form.elements.package && form.elements.package.checked && !document.getElementById('bk-pkg').hidden) ? 'Package: 4 visits prepaid (5% off)' : '', addonText() ? 'Add-ons: ' + addonText() : '', photoCount ? 'Photos: ' + photoCount + ' (in the CRM)' : (photosLater ? 'Photos: will send later (ask before confirming)' : ''), value('notes')].filter(Boolean).join('\n');
+    return ['Equipment: ' + label('equipment'), (form.elements.same_cleaner && form.elements.same_cleaner.checked) ? 'Same cleaner: yes, if possible (returning customer)' : '', (form.elements.package && form.elements.package.checked && !document.getElementById('bk-pkg').hidden) ? 'Package: 4 visits prepaid (5% off)' : '', addonText() ? 'Add-ons: ' + addonText() : '', photoCount ? 'Photos: ' + photoCount + ' (in the CRM)' : (photosLater ? 'Photos: optional, may send later (OK to confirm without)' : ''), value('notes')].filter(Boolean).join('\n');
   }
 
   var sending = false;
