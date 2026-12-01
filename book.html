@@ -12,7 +12,7 @@
 <link rel="canonical" href="https://tidyhausph.com/book">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script>document.documentElement.classList.add('js')</script>
-<link rel="stylesheet" href="styles.css?v=20261201a">
+<link rel="stylesheet" href="styles.css?v=20261201b">
 </head>
 <body>
 
@@ -188,10 +188,21 @@
     <fieldset class="bk-step" data-key="when" data-auto="false" hidden>
       <legend class="bk-question" tabindex="-1">What time would you prefer for us to come?</legend>
       <p class="bk-hint">Pick a date, then an open start time. We need at least 12 hours' notice. Times that are taken are greyed out.</p>
+      <div id="bk-live">
       <label class="bk-field">Date<input type="date" name="date" required></label>
       <p class="bk-sub">Start time</p>
       <p id="bk-avail" class="bk-hint" role="status" aria-live="polite"></p>
       <div id="bk-times" class="bk-options"></div>
+      </div>
+      <div id="bk-req" class="bk-req" hidden>
+        <div class="bk-req-head"><button type="button" class="bk-req-nav" id="bk-req-prev" aria-label="Previous month">‹</button><b id="bk-req-month"></b><button type="button" class="bk-req-nav" id="bk-req-next" aria-label="Next month">›</button></div>
+        <div class="bk-req-grid bk-req-dow"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div>
+        <div class="bk-req-grid" id="bk-req-days"></div>
+        <p class="bk-sub" id="bk-req-dayname"></p>
+        <div class="bk-req-wins" id="bk-req-wins"></div>
+        <p class="bk-req-count" id="bk-req-count" role="status" aria-live="polite">0 of 6 selected</p>
+        <ul class="bk-req-picked" id="bk-req-picked"></ul>
+      </div>
     </fieldset>
     <fieldset class="bk-step" data-key="payment" data-auto="true" hidden>
       <legend class="bk-question" tabindex="-1">How would you like to pay?</legend>
@@ -305,7 +316,7 @@
       <div class="bk-policy" style="background:#F6F2EA;border-radius:14px;padding:14px 16px;margin:14px 0;">
         <p style="font-weight:800;margin:0 0 6px;">How booking works</p>
         <ul style="margin:0;padding-left:18px;line-height:1.6;font-size:15px;">
-          <li>We confirm your final price.</li>
+          <li>We confirm one of the times you picked and your final price.</li>
           <li>Pay <strong>25%</strong> to reserve your date. Booking less than 24 hours ahead? Pay in full.</li>
           <li>Cancel or move your date <strong>24 hours or more</strong> before: free.</li>
           <li>Cancel <strong>less than 24 hours</strong> before, or not home: the deposit is not refunded.</li>
@@ -313,7 +324,7 @@
         <label style="display:flex;gap:10px;align-items:flex-start;margin-top:10px;font-weight:700;cursor:pointer;"><input type="checkbox" id="bk-policy" name="policy" style="width:auto;margin-top:4px;"> <span>I agree to the <a href="/terms-of-service#cancellation" target="_blank" rel="noopener">cancellation policy</a>.</span></label>
       </div>
       <div class="bk-send">
-        <button id="bk-submit" class="btn btn-primary btn-lg" type="button">Send request</button>
+        <button id="bk-submit" class="btn btn-primary btn-lg" type="button">Get Estimate</button>
       </div>
       <p id="bk-status" class="bk-status" role="status" aria-live="polite"></p>
     </div>
@@ -417,7 +428,7 @@
 
   })();
 </script>
-<script src="book.js?v=20261201b"></script>
+<script src="book.js?v=20261201c"></script>
 <script src="/track.js" defer></script>
 <script src="/site.js" defer></script>
 </body>

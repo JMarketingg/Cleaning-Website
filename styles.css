@@ -1138,3 +1138,20 @@ html:not(.js) .checklist-panels { display: grid; gap: 24px; }
 .bk-logo { width: 28px; height: 28px; border-radius: 7px; flex: 0 0 28px; object-fit: contain; }
 .bk-addon-info { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin-left: 6px; border-radius: 50%; border: 1.5px solid #c9c4b4; background: #fff; color: #26372D; font: 700 14px/1 inherit; cursor: pointer; vertical-align: middle; position: relative; z-index: 2; }
 .bk-addon-desc { margin: 6px 2px 4px; padding: 10px 12px; border-radius: 10px; background: #f6f2ea; font-size: 14px; line-height: 1.5; color: #26372D; }
+
+.bk-req { margin-top: 6px; }
+.bk-req-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 17px; }
+.bk-req-nav { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid #c9c4b4; background: #fff; font-size: 22px; line-height: 1; cursor: pointer; color: #26372D; }
+.bk-req-nav:disabled { opacity: .35; cursor: default; }
+.bk-req-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.bk-req-dow span { font-size: 12px; font-weight: 700; color: #6b766e; padding: 4px 0; }
+.bk-req-day { position: relative; height: 42px; border-radius: 10px; border: 1.5px solid transparent; background: #fff; font: inherit; font-size: 15px; cursor: pointer; color: #26372D; }
+.bk-req-day:disabled { background: transparent; color: #c2c2bb; cursor: default; }
+.bk-req-day.is-on { border-color: #26372D; font-weight: 800; }
+.bk-req-day.has-pick::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #26372D; }
+.bk-req-wins { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bk-req-win { min-height: 48px; border-radius: 12px; border: 1.5px solid #c9c4b4; background: #fff; font: inherit; font-weight: 700; cursor: pointer; color: #26372D; }
+.bk-req-win[aria-pressed="true"] { background: #26372D; border-color: #26372D; color: #fff; }
+.bk-req-win:disabled { opacity: .4; cursor: default; }
+.bk-req-count { font-weight: 800; margin: 12px 0 4px; }
+.bk-req-picked { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.6; }

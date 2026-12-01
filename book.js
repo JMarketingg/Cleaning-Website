@@ -7,6 +7,7 @@
   var count = document.getElementById('bk-count');
   var backBtn = document.getElementById('bk-back');
   var nextBtn = document.getElementById('bk-next');
+  var NEXT_TEXT = nextBtn ? nextBtn.textContent : 'Continue';
   var errorBox = document.getElementById('bk-error');
   var current = 0;
 
@@ -97,6 +98,7 @@
       if (c.s && !value('ac_outdoor')) return 'Tell us where the outdoor unit is.';
     },
     when: function () {
+      if (requestMode()) { var need = 3 - picks.length; return need > 0 ? 'Select ' + need + ' more time' + (need > 1 ? 's' : '') + ' to continue.' : ''; }
       var d = value('date');
       if (!d) return 'Pick a date.';
       if (d < form.elements.date.min) return 'We need at least 12 hours\' notice. Please pick a later date.';
@@ -140,6 +142,8 @@
     backBtn.hidden = i === 0;
     var last = i === steps.length - 1;
     nextBtn.hidden = last;
+    nextBtn.disabled = false; nextBtn.textContent = NEXT_TEXT;
+    if (steps[i].dataset.key === 'when') syncWhenMode();
     errorBox.textContent = '';
     if (last) buildSummary();
     if (!first) saveProgressSoon();
@@ -292,8 +296,8 @@
       isItems() ? ['', ''] : ['Place', label('place')],
       isItems() ? [isSofa() ? 'Items' : 'Aircon', itemText()] : isOffice ? ['Size', label('office_size')] : ['Size', label('bedrooms') + ', ' + label('bathrooms')],
       ['How often', isItems() ? 'One time' : label('frequency')],
-      ['Date', formatDate(value('date'))],
-      ['Time', label('time')],
+      requestMode() ? ['Times that work', reqText()] : ['Date', formatDate(value('date'))],
+      requestMode() ? ['', ''] : ['Time', label('time')],
       ['Name', value('name')],
       ['Mobile', value('phone')]
     ];
@@ -499,10 +503,10 @@
       bathrooms: isOffice || isItems() ? '' : label('bathrooms'),
       office_size: isOffice ? label('office_size') : '',
       frequency: label('frequency'),
-      date: value('date'),
-      time: label('time'),
+      date: requestMode() ? (picks[0] ? picks[0].d : '') : value('date'),
+      time: requestMode() ? reqText() : label('time'),
       building: fullAddress(),
-      notes: [allNotes()].concat(extra).filter(Boolean).join('\n'),
+      notes: [allNotes(), requestMode() ? 'Times that work (confirm one): ' + reqText() : ''].concat(extra).filter(Boolean).join('\n'),
       channel: 'website',
       stage: 'hot', lead_id: leadId, email: value('email'), vid: readVid(),
       ref: document.referrer
@@ -550,13 +554,13 @@
       frequency: label('frequency'),
       payment: label('payment'),
       promo: promo() ? promo().code : '',
-      date: formatDate(value('date')),
-      time: label('time'),
+      date: requestMode() ? 'One of the times below' : formatDate(value('date')),
+      time: requestMode() ? reqText() : label('time'),
       name: value('name'),
       phone: value('phone'),
       email: value('email'),
       building: fullAddress(),
-      notes: notesWithEquipment(),
+      notes: (requestMode() ? 'Times that work (confirm one): ' + reqText() + '\n' : '') + notesWithEquipment(),
       price: estimatedPrice(),
       policy: 'Agreed to the cancellation policy (25% deposit, 24-hour notice) on the booking form',
       website: value('website')
@@ -572,8 +576,8 @@
         if (!ok) throw new Error('failed');
         statusBox.classList.add('is-ok');
         statusBox.textContent = payload.email
-          ? 'Thank you! We got your request. We\'ll check your details and confirm your final price soon.'
-          : 'Thank you! We got your request. We\'ll check your details and confirm your final price soon.';
+          ? 'Thank you! We got your request. We\'ll text or call you soon to confirm one of your times and your final price.'
+          : 'Thank you! We got your request. We\'ll text or call you soon to confirm one of your times and your final price.';
         submitBtn.hidden = true;
         backBtn.hidden = true;
         if (window.thTrack) window.thTrack('quote_send', label('service'));
@@ -585,6 +589,96 @@
         statusBox.textContent = "Sorry, we couldn't send your request. Please try again, or text us at " + PHONE + '.';
       });
   });
+
+  // ---- Request mode (owner, Dec 1 2026) ----
+  // Areas where we have reliable cleaners get live time slots. Everywhere else, the customer picks
+  // 3 to 6 time windows and we confirm one ("Get Estimate"). Empty list = request mode everywhere.
+  var COVERED_AREAS = [];
+  function requestMode() { return COVERED_AREAS.indexOf(value('area')) === -1; }
+  var WINDOWS = [{ s: 480, t: '8-10 AM' }, { s: 660, t: '11 AM-1 PM' }, { s: 840, t: '2-4 PM' }, { s: 1020, t: '5-8 PM' }];
+  var REQ_MIN = 3, REQ_MAX = 6, REQ_LEAD = 48 * 60, REQ_DAYS = 90;
+  var picks = []; // { d: 'YYYY-MM-DD', w: index }
+  var reqDay = '', reqMonth = null;
+  function dayIndex(d) { return Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(nowManila.today + 'T00:00:00Z')) / 864e5); }
+  function addDays(d, n) { var t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
+  function winOk(d, w) { var i = dayIndex(d); return i >= 0 && i <= REQ_DAYS && i * 1440 + WINDOWS[w].s >= nowManila.minutes + REQ_LEAD; }
+  function dayOk(d) { for (var w = 0; w < WINDOWS.length; w++) if (winOk(d, w)) return true; return false; }
+  function picked(d, w) { return picks.some(function (p) { return p.d === d && p.w === w; }); }
+  function niceDay(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }); }
+  function reqText() {
+    return picks.slice().sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : a.w - b.w; })
+      .map(function (p) { return niceDay(p.d) + ', ' + WINDOWS[p.w].t; }).join('; ');
+  }
+  function firstOkDay() { for (var i = 0; i <= REQ_DAYS; i++) { var d = addDays(nowManila.today, i); if (dayOk(d)) return d; } return nowManila.today; }
+  function syncWhenMode() {
+    var req = requestMode();
+    var live = document.getElementById('bk-live'), box = document.getElementById('bk-req');
+    if (live) live.hidden = req; if (box) box.hidden = !req;
+    var q = steps[current] && steps[current].querySelector('.bk-question'), h = steps[current] && steps[current].querySelector('.bk-hint');
+    if (req) {
+      if (q) q.textContent = 'When works for you?';
+      if (h) h.textContent = 'Select 3 to 6 times you\'d be available and we\'ll confirm one that works.';
+      if (!reqMonth) { var f = firstOkDay(); reqMonth = f.slice(0, 7); reqDay = reqDay || f; }
+      renderReq();
+    } else {
+      if (q) q.textContent = 'What time would you prefer for us to come?';
+      if (h) h.textContent = 'Pick a date, then an open start time. We need at least 12 hours\' notice. Times that are taken are greyed out.';
+    }
+  }
+  function renderReq() {
+    var y = +reqMonth.slice(0, 4), m = +reqMonth.slice(5, 7);
+    document.getElementById('bk-req-month').textContent = new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    var firstMonth = firstOkDay().slice(0, 7), lastMonth = addDays(nowManila.today, REQ_DAYS).slice(0, 7);
+    document.getElementById('bk-req-prev').disabled = reqMonth <= firstMonth;
+    document.getElementById('bk-req-next').disabled = reqMonth >= lastMonth;
+    var grid = document.getElementById('bk-req-days'); grid.innerHTML = '';
+    var start = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    for (var b = 0; b < start; b++) grid.appendChild(document.createElement('span'));
+    for (var n = 1; n <= days; n++) {
+      var d = reqMonth + '-' + (n < 10 ? '0' : '') + n;
+      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'bk-req-day'; btn.textContent = n; btn.dataset.d = d;
+      btn.disabled = !dayOk(d);
+      if (d === reqDay) btn.classList.add('is-on');
+      if (picks.some(function (p) { return p.d === d; })) btn.classList.add('has-pick');
+      btn.setAttribute('aria-label', niceDay(d));
+      grid.appendChild(btn);
+    }
+    var wins = document.getElementById('bk-req-wins'); wins.innerHTML = '';
+    document.getElementById('bk-req-dayname').textContent = reqDay && dayOk(reqDay) ? niceDay(reqDay) : 'Tap a day';
+    if (reqDay && dayOk(reqDay)) WINDOWS.forEach(function (w, i) {
+      var on = picked(reqDay, i), ok = winOk(reqDay, i);
+      var x = document.createElement('button'); x.type = 'button'; x.className = 'bk-req-win'; x.textContent = w.t; x.dataset.w = i;
+      x.setAttribute('aria-pressed', on ? 'true' : 'false');
+      x.disabled = !ok || (!on && picks.length >= REQ_MAX);
+      wins.appendChild(x);
+    });
+    document.getElementById('bk-req-count').textContent = picks.length + ' of ' + REQ_MAX + ' selected';
+    document.getElementById('bk-req-picked').innerHTML = picks.length ? reqText().split('; ').map(function (t) { return '<li>' + t + '</li>'; }).join('') : '';
+    if (steps[current] && steps[current].dataset.key === 'when') {
+      var need = REQ_MIN - picks.length;
+      nextBtn.disabled = need > 0;
+      nextBtn.textContent = need > 0 ? 'Select ' + need + ' more time' + (need > 1 ? 's' : '') + ' to continue' : NEXT_TEXT;
+    }
+  }
+  (function () {
+    var box = document.getElementById('bk-req'); if (!box) return;
+    box.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t.id === 'bk-req-prev' || t.id === 'bk-req-next') {
+        var y = +reqMonth.slice(0, 4), m = +reqMonth.slice(5, 7) + (t.id === 'bk-req-next' ? 1 : -1);
+        if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; }
+        reqMonth = y + '-' + (m < 10 ? '0' : '') + m; renderReq(); return;
+      }
+      if (t.classList.contains('bk-req-day') && !t.disabled) { reqDay = t.dataset.d; renderReq(); return; }
+      if (t.classList.contains('bk-req-win') && !t.disabled) {
+        var w = +t.dataset.w;
+        if (picked(reqDay, w)) picks = picks.filter(function (p) { return !(p.d === reqDay && p.w === w); });
+        else if (picks.length < REQ_MAX) picks.push({ d: reqDay, w: w });
+        errorBox.textContent = '';
+        renderReq();
+      }
+    });
+  })();
 
   // How long a clean takes for 1 cleaner, in hours. Rough industry figures; adjust as we learn.
   var HOURS = {
