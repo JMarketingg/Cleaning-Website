@@ -258,6 +258,17 @@
         <label class="visually-hidden" for="bk-notes">Other notes</label>
         <textarea id="bk-notes" name="notes" rows="2" maxlength="500" placeholder="Anything else? (optional)"></textarea>
       </div>
+      <div class="bk-field">How did you hear about us? <span class="bk-optional">(optional)</span>
+        <div class="bk-chips" id="bk-heard">
+          <button type="button" class="bk-chip" aria-pressed="false">Google</button>
+          <button type="button" class="bk-chip" aria-pressed="false">Facebook</button>
+          <button type="button" class="bk-chip" aria-pressed="false">Instagram or TikTok</button>
+          <button type="button" class="bk-chip" aria-pressed="false">A friend or family</button>
+          <button type="button" class="bk-chip" aria-pressed="false">My building or condo</button>
+          <button type="button" class="bk-chip" aria-pressed="false">I booked before</button>
+          <button type="button" class="bk-chip" aria-pressed="false">Other</button>
+        </div>
+      </div>
       <p class="bk-hint">For safety, don't include door codes here. Give them in person or leave them with your building's guard or reception.</p>
     </fieldset>
     <div class="bk-step" data-key="review" hidden>
@@ -393,7 +404,7 @@
 
   })();
 </script>
-<script src="book.js?v=20261129b"></script>
+<script src="book.js?v=20261201a"></script>
 <script src="/track.js" defer></script>
 <script src="/site.js" defer></script>
 </body>

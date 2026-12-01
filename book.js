@@ -233,9 +233,13 @@
   function addonText() { return addons().length ? addons().join(', ') + ' (+' + peso(addonTotal()) + ')' : ''; }
 
   // Promo codes: amount off the first visit only.
-  var PROMOS = { FIRSTCLEAN: { off: 200, label: 'FIRSTCLEAN: ₱200 off your first cleaning' } };
+  // FIRSTCLEAN ends Dec 15, 2026, 11:59 PM Manila (owner, Dec 1).
+  var PROMO_END = { FIRSTCLEAN: Date.parse('2026-12-15T23:59:59+08:00') };
+  var PROMOS = { FIRSTCLEAN: { off: 200, label: 'FIRSTCLEAN: ₱200 off your first cleaning (until Dec 15)' } };
+  function promoEnded(code) { return PROMO_END[code] && Date.now() > PROMO_END[code]; }
   function promo() {
     var code = (form.elements.promo && form.elements.promo.value || '').trim().toUpperCase();
+    if (promoEnded(code)) return null;
     return PROMOS[code] ? { code: code, off: PROMOS[code].off || 0, pct: PROMOS[code].pct || 0, label: PROMOS[code].label } : null;
   }
 
@@ -380,6 +384,16 @@
       if (ph) ph.hidden = !chips.some(function (x) { return /cockroach/i.test(x.textContent) && x.getAttribute('aria-pressed') === 'true'; });
     });
   });
+  // How did you hear about us? (one choice; tap again to clear)
+  var heard = [].slice.call(document.querySelectorAll('#bk-heard .bk-chip'));
+  heard.forEach(function (c) {
+    c.addEventListener('click', function () {
+      var on = c.getAttribute('aria-pressed') !== 'true';
+      heard.forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
+      c.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  });
+  function heardText() { var c = heard.filter(function (x) { return x.getAttribute('aria-pressed') === 'true'; })[0]; return c ? 'Heard about us: ' + c.textContent : ''; }
   function allNotes() { return [chipNotes(), value('notes')].filter(Boolean).join('. '); }
   function chipNotes() {
     return chips.filter(function (c) { return c.getAttribute('aria-pressed') === 'true'; }).map(function (c) { return c.textContent; }).join(', ');
@@ -440,6 +454,7 @@
     if (photoCount) extra.push('Photos: ' + photoCount + ' (in the CRM)');
     else if (photosLater) extra.push('Photos: optional, may send later (OK to confirm without)');
     if (promo()) extra.push('Promo: ' + promo().code + (promo().referral ? ' (referral)' : ''));
+    if (heardText()) extra.push(heardText());
     if (form.elements.same_cleaner && form.elements.same_cleaner.checked) extra.push('Same cleaner: yes, if possible (returning customer)');
     if (form.elements.package && form.elements.package.checked && !document.getElementById('bk-pkg').hidden) extra.push('Package: 4 visits prepaid (5% off)');
     if (document.getElementById('bk-policy') && document.getElementById('bk-policy').checked) extra.push('Policy: agreed to the cancellation policy (25% deposit, 24-hour notice)');
@@ -479,7 +494,7 @@
 
   // The equipment choice rides along in the notes, so it reaches the owner, the CRM and the cleaner.
   function notesWithEquipment() {
-    return ['Equipment: ' + label('equipment'), (form.elements.same_cleaner && form.elements.same_cleaner.checked) ? 'Same cleaner: yes, if possible (returning customer)' : '', (form.elements.package && form.elements.package.checked && !document.getElementById('bk-pkg').hidden) ? 'Package: 4 visits prepaid (5% off)' : '', addonText() ? 'Add-ons: ' + addonText() : '', photoCount ? 'Photos: ' + photoCount + ' (in the CRM)' : (photosLater ? 'Photos: optional, may send later (OK to confirm without)' : ''), allNotes()].filter(Boolean).join('\n');
+    return ['Equipment: ' + label('equipment'), (form.elements.same_cleaner && form.elements.same_cleaner.checked) ? 'Same cleaner: yes, if possible (returning customer)' : '', (form.elements.package && form.elements.package.checked && !document.getElementById('bk-pkg').hidden) ? 'Package: 4 visits prepaid (5% off)' : '', addonText() ? 'Add-ons: ' + addonText() : '', photoCount ? 'Photos: ' + photoCount + ' (in the CRM)' : (photosLater ? 'Photos: optional, may send later (OK to confirm without)' : ''), heardText(), allNotes()].filter(Boolean).join('\n');
   }
 
   var sending = false;
@@ -660,7 +675,7 @@
     }
     promoMsg.textContent = !typed ? '' : promo()
       ? promo().label + '. For first-time customers; we check this when we confirm.'
-      : "That code doesn't work. Check the spelling and try again.";
+      : promoEnded(up) ? 'Sorry, this promo ended on Dec 15.' : "That code doesn't work. Check the spelling and try again.";
     buildSummary();
   }
   document.getElementById('bk-promo-apply').addEventListener('click', applyPromo);
