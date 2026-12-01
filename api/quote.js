@@ -89,15 +89,16 @@ module.exports = async function handler(req, res) {
   }
 
   data.ref = mail.bookingRef();
-  const rows = [['Booking reference', data.ref]].concat(Object.keys(FIELDS).filter((k) => data[k]).map((k) => [FIELDS[k], data[k]]));
+  // Owner email: no booking code in sight, just the customer's name (owner, Dec 1). data.ref still rides along in the confirm link.
+  const rows = Object.keys(FIELDS).filter((k) => data[k]).map((k) => [FIELDS[k], data[k]]);
 
   try {
     await sendEmail({
       from: FROM_EMAIL,
       to: OWNER_EMAIL,
       reply_to: data.email || undefined,
-      subject: `New booking request ${data.ref}: ${data.service}, ${data.area || ''} (${data.name})`,
-      html: `<h2 style="font-family:Arial,sans-serif;color:#26372D">New booking request</h2>${table(rows)}
+      subject: `New request from ${data.name}: ${data.service}${data.area ? ', ' + data.area : ''}`,
+      html: `<h2 style="font-family:Arial,sans-serif;color:#26372D">New request from ${data.name}</h2>${table(rows)}
 <p style="margin-top:20px"><a href="${confirmLink(data)}" style="background:#344B38;color:#ffffff;padding:12px 22px;border-radius:999px;text-decoration:none;font-family:Arial,sans-serif;font-weight:bold">Confirm this booking</a></p>`
     });
   } catch (e) {
@@ -107,7 +108,7 @@ module.exports = async function handler(req, res) {
 
   try {
     await sendTelegram([
-      `🧹 New booking request ${data.ref}`,
+      `🧹 New request from ${data.name}`,
       `${data.name} · ${data.phone}`,
       `${data.service}${data.size ? ', ' + data.size : ''}`,
       `${data.date}, ${data.time || ''}`,
