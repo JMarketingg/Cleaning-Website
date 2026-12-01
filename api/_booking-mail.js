@@ -55,6 +55,7 @@ function depositRequest(d) {
       dep.full ? ['', ''] : ['Rest, on the day', peso(dep.rest)], ['Reference', d.ref], ['Notes', d.notes]]) +
       mail.section(dep.full ? 'How to pay' : 'How to pay your deposit', payBox(d, dep.deposit,
         dep.full ? `Please pay <strong>${mail.esc(peso(dep.deposit))}</strong> to book` : `Please pay your <strong>${mail.esc(peso(dep.deposit))} deposit within 24 hours</strong> to reserve your date`)) +
+      (overtimeLine(d) ? mail.section('If more time is needed', P(overtimeLine(d))) : '') +
       policySection() +
       P('By paying the deposit, you agree to our cancellation policy. Full terms: <a href="https://tidyhausph.com/terms-of-service" style="color:#344B38;font-weight:bold;">tidyhausph.com/terms-of-service</a>') +
       mail.section('Questions?', P('Reply to this email, or text or call us at <a href="tel:+639923095621" style="color:#344B38;font-weight:bold;">+63 992 309 5621</a>.'))
