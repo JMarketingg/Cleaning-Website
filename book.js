@@ -99,7 +99,7 @@
     when: function () {
       var d = value('date');
       if (!d) return 'Pick a date.';
-      if (d < form.elements.date.min) return nowManila.hour < 12 ? 'Pick today or a later date.' : 'Same-day booking closes at 12 noon. Please pick tomorrow or later.';
+      if (d < form.elements.date.min) return 'We need at least 12 hours\' notice. Please pick a later date.';
       if (!value('time')) return 'Pick an open start time.';
       if (openStarts.indexOf(Number(value('time'))) === -1) return 'That time is taken. Pick another time or date.';
     },
@@ -113,6 +113,8 @@
       var email = value('email');
       if (!email) return 'Add your email so we can send your confirmation.';
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'Check your email address.';
+      var pref = value('contact_pref');
+      if ((pref === 'viber' || pref === 'whatsapp') && !/^\+?\d{10,15}$/.test(value('contact_number').replace(/[\s()-]/g, ''))) return 'Enter your ' + (pref === 'viber' ? 'Viber' : 'WhatsApp') + ' number.';
     },
     details: function () {
       if (!value('unit')) return 'Add your unit or floor number.';
@@ -178,7 +180,6 @@
       return;
     }
     // Weekly or every 2 weeks: stay on this step so they can see the prepaid package option.
-    if (e.target.name === 'frequency' && ['weekly', 'biweekly'].indexOf(e.target.value) !== -1) { syncPackage(); return; }
     if (!validators[step.dataset.key]()) move(1);
   });
   form.elements.area_other.addEventListener('input', function () {
@@ -206,10 +207,13 @@
   var EXTRA_BATHROOM = { '2': 300, '3+': 600 };
 
   // Discount per visit for regular cleaning.
-  var DISCOUNTS = {
+  // Regular-cleaning discounts and the prepaid package are turned off for now (owner, Dec 1 2026).
+  // Saved for later: weekly ₱100 off, every 2 weeks ₱50 off, prepaid 4 visits 5% off.
+  var SAVED_DISCOUNTS = {
     weekly: { off: 100, label: '₱100 weekly discount' },
     biweekly: { off: 50, label: '₱50 every-2-weeks discount' }
   };
+  var DISCOUNTS = {};
 
   var TRAVEL_FEE = 200;
 
@@ -332,7 +336,7 @@
     if (cab) cab.hidden = value('service') === 'move';
   }
   form.addEventListener('change', syncAddons);
-  function syncPackage() { var b = document.getElementById('bk-pkg'); if (b) b.hidden = ['weekly', 'biweekly'].indexOf(value('frequency')) === -1; }
+  function syncPackage() { var b = document.getElementById('bk-pkg'); if (b) b.hidden = true; } // prepaid package off for now
   form.addEventListener('change', syncPackage);
   syncAddons();
 
@@ -394,6 +398,32 @@
     });
   });
   function heardText() { var c = heard.filter(function (x) { return x.getAttribute('aria-pressed') === 'true'; })[0]; return c ? 'Heard about us: ' + c.textContent : ''; }
+  // Preferred contact: Email or SMS use what they typed; Viber and WhatsApp ask for that number.
+  function syncPref() {
+    var pref = value('contact_pref'), box = document.getElementById('bk-pref-num');
+    if (!box) return;
+    var need = pref === 'viber' || pref === 'whatsapp';
+    box.hidden = !need;
+    if (need) {
+      document.getElementById('bk-pref-num-label').textContent = 'Your ' + (pref === 'viber' ? 'Viber' : 'WhatsApp') + ' number';
+      if (!form.elements.contact_number.value) form.elements.contact_number.value = value('phone');
+    }
+  }
+  form.addEventListener('change', function (e) { if (e.target.name === 'contact_pref') syncPref(); });
+  function prefText() {
+    var pref = value('contact_pref');
+    if (!pref) return '';
+    var names = { email: 'Email', sms: 'SMS', viber: 'Viber', whatsapp: 'WhatsApp' };
+    return 'Preferred contact: ' + names[pref] + (pref === 'viber' || pref === 'whatsapp' ? ' (' + value('contact_number') + ')' : '');
+  }
+  // Add-on descriptions open when the add-on is picked.
+  function syncAddonDesc() {
+    [].forEach.call(document.querySelectorAll('.bk-addon-desc'), function (p) {
+      var k = p.getAttribute('data-for'), el = form.querySelector('input[name="addon"][value="' + k + '"]');
+      p.hidden = el ? !el.checked : !(Number(value(k)) > 0);
+    });
+  }
+  form.addEventListener('change', function (e) { if (e.target.name === 'addon' || e.target.name === 'curtain_windows' || e.target.name === 'organize_hours') syncAddonDesc(); });
   function allNotes() { return [chipNotes(), value('notes')].filter(Boolean).join('. '); }
   function chipNotes() {
     return chips.filter(function (c) { return c.getAttribute('aria-pressed') === 'true'; }).map(function (c) { return c.textContent; }).join(', ');
@@ -455,6 +485,7 @@
     else if (photosLater) extra.push('Photos: optional, may send later (OK to confirm without)');
     if (promo()) extra.push('Promo: ' + promo().code + (promo().referral ? ' (referral)' : ''));
     if (heardText()) extra.push(heardText());
+    if (prefText()) extra.push(prefText());
     if (form.elements.same_cleaner && form.elements.same_cleaner.checked) extra.push('Same cleaner: yes, if possible (returning customer)');
     if (form.elements.package && form.elements.package.checked && !document.getElementById('bk-pkg').hidden) extra.push('Package: 4 visits prepaid (5% off)');
     if (document.getElementById('bk-policy') && document.getElementById('bk-policy').checked) extra.push('Policy: agreed to the cancellation policy (25% deposit, 24-hour notice)');
@@ -494,7 +525,7 @@
 
   // The equipment choice rides along in the notes, so it reaches the owner, the CRM and the cleaner.
   function notesWithEquipment() {
-    return ['Equipment: ' + label('equipment'), (form.elements.same_cleaner && form.elements.same_cleaner.checked) ? 'Same cleaner: yes, if possible (returning customer)' : '', (form.elements.package && form.elements.package.checked && !document.getElementById('bk-pkg').hidden) ? 'Package: 4 visits prepaid (5% off)' : '', addonText() ? 'Add-ons: ' + addonText() : '', photoCount ? 'Photos: ' + photoCount + ' (in the CRM)' : (photosLater ? 'Photos: optional, may send later (OK to confirm without)' : ''), heardText(), allNotes()].filter(Boolean).join('\n');
+    return ['Equipment: ' + label('equipment'), (form.elements.same_cleaner && form.elements.same_cleaner.checked) ? 'Same cleaner: yes, if possible (returning customer)' : '', (form.elements.package && form.elements.package.checked && !document.getElementById('bk-pkg').hidden) ? 'Package: 4 visits prepaid (5% off)' : '', addonText() ? 'Add-ons: ' + addonText() : '', photoCount ? 'Photos: ' + photoCount + ' (in the CRM)' : (photosLater ? 'Photos: optional, may send later (OK to confirm without)' : ''), prefText(), heardText(), allNotes()].filter(Boolean).join('\n');
   }
 
   var sending = false;
@@ -571,7 +602,10 @@
     var tm = new Date(Date.UTC(+p.year, +p.month - 1, +p.day + 1));
     return { today: today, tomorrow: tm.toISOString().slice(0, 10), hour: +p.hour, minutes: +p.hour * 60 + +p.minute };
   })();
-  var DAY_START = 8 * 60, DAY_END = 18 * 60, GAP = 60; // Minutes; GAP is the break and travel between jobs.
+  var DAY_START = 8 * 60, DAY_END = 18 * 60, GAP = 60;
+  // Bookings need at least 12 hours' notice (owner, Dec 1 2026). Minutes from today's midnight, Manila time.
+  var LEAD_MIN = 12 * 60;
+  function slotAbs(d, s) { return d === nowManila.today ? s : d === nowManila.tomorrow ? 1440 + s : 1e9; } // Minutes; GAP is the break and travel between jobs.
 
   function durationMinutes() {
     if (isAircon()) { var c = acCounts(); return Math.max(60, Math.ceil((c.s * 60 + c.w * 45) / 30) * 30); }
@@ -603,7 +637,7 @@
     openStarts = [];
     if (!value('date')) return;
     for (var s = DAY_START; s + len <= DAY_END; s += 60) {
-      var tooSoon = value('date') === nowManila.today && s < nowManila.minutes + 120;
+      var tooSoon = slotAbs(value('date'), s) < nowManila.minutes + LEAD_MIN;
       var free = !tooSoon && busy.every(function (b) { return s + len + GAP <= b[0] || s >= b[1] + GAP; });
       if (free) openStarts.push(s);
       var text = clock(s) + ' to ' + clock(s + len);
@@ -650,7 +684,7 @@
   var lastDate = '';
   function dateChanged() {
     var d = value('date'); if (d === lastDate) return; lastDate = d;
-    if (d && d < form.elements.date.min) { errorBox.textContent = 'Same-day booking closes at 12 noon. Please pick tomorrow or later.'; busy = []; renderTimes(); availBox.textContent = ''; return; }
+    if (d && d < form.elements.date.min) { errorBox.textContent = 'We need at least 12 hours\' notice. Please pick a later date.'; busy = []; renderTimes(); availBox.textContent = ''; return; }
     errorBox.textContent = ''; checkAvailability();
   }
   form.elements.date.addEventListener('input', dateChanged);
@@ -685,7 +719,8 @@
   if (linkPromo) { promoInput.value = linkPromo.toUpperCase(); applyPromo(); }
 
   // Same-day booking: today can be picked until 12 noon (Manila time); otherwise the earliest date is tomorrow.
-  form.elements.date.min = nowManila.hour < 12 ? nowManila.today : nowManila.tomorrow;
+  // Earliest date: the first day that still has a start time at least 12 hours away.
+  form.elements.date.min = nowManila.minutes + LEAD_MIN <= DAY_END - 60 ? nowManila.today : (nowManila.minutes + LEAD_MIN <= 1440 + DAY_END - 60 ? nowManila.tomorrow : (function () { var t = new Date(nowManila.tomorrow + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10); })());
 
   // Links like /book?area=bgc&service=deep start with those answers picked.
   var params = new URLSearchParams(window.location.search);

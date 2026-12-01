@@ -1133,3 +1133,8 @@ html:not(.js) .checklist-panels { display: grid; gap: 24px; }
 .bk-chip { font: inherit; font-size: 14px; font-weight: 500; padding: 9px 14px; min-height: 40px; border-radius: 999px; border: 1.5px solid #c9c4b4; background: #fff; color: #26372D; cursor: pointer; }
 .bk-chip[aria-pressed="true"] { background: #26372D; border-color: #26372D; color: #fff; }
 .bk-chip:focus-visible { outline: 3px solid #849078; outline-offset: 2px; }
+
+.bk-logos .bk-option span { display: flex; align-items: center; gap: 10px; }
+.bk-logo { width: 28px; height: 28px; border-radius: 7px; flex: 0 0 28px; object-fit: contain; }
+.bk-addon-info { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin-left: 6px; border-radius: 50%; border: 1.5px solid #c9c4b4; background: #fff; color: #26372D; font: 700 14px/1 inherit; cursor: pointer; vertical-align: middle; position: relative; z-index: 2; }
+.bk-addon-desc { margin: 6px 2px 4px; padding: 10px 12px; border-radius: 10px; background: #f6f2ea; font-size: 14px; line-height: 1.5; color: #26372D; }
