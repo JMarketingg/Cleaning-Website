@@ -180,7 +180,7 @@
     var step = steps[current];
     if (e.target.type !== 'radio' || step.dataset.auto !== 'true') return;
     if (e.target.name === 'area' && e.target.value === 'other') {
-      form.elements.area_other.focus();
+      syncAreaOther(); form.elements.area_other.focus();
       return;
     }
     // Weekly or every 2 weeks: stay on this step so they can see the prepaid package option.
@@ -414,6 +414,17 @@
     }
   }
   form.addEventListener('change', function (e) { if (e.target.name === 'contact_pref') syncPref(); });
+  // Keep the Viber/WhatsApp number in step with the mobile number until they change it themselves.
+  var lastPhone = '';
+  form.elements.phone.addEventListener('input', function () {
+    var n = form.elements.contact_number;
+    if (n && (!n.value || n.value === lastPhone)) n.value = value('phone');
+    lastPhone = value('phone');
+  });
+  // "Somewhere else" shows the city box only when picked.
+  function syncAreaOther() { var b = document.getElementById('bk-area-other'); if (b) b.hidden = value('area') !== 'other'; }
+  form.addEventListener('change', function (e) { if (e.target.name === 'area') syncAreaOther(); });
+  syncAreaOther();
   function prefText() {
     var pref = value('contact_pref');
     if (!pref) return '';

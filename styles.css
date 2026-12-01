@@ -1155,3 +1155,5 @@ html:not(.js) .checklist-panels { display: grid; gap: 24px; }
 .bk-req-win:disabled { opacity: .4; cursor: default; }
 .bk-req-count { font-weight: 800; margin: 12px 0 4px; }
 .bk-req-picked { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.6; }
+
+.bk-field[hidden], .bk-addon-desc[hidden] { display: none !important; }
