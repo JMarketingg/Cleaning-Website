@@ -839,5 +839,7 @@
   // and coming from a service page also skips the service question.
   var startArea = params.get('area');
   var knownArea = startArea === 'makati' || startArea === 'bgc';
-  show(knownArea ? (value('service') ? 2 : 1) : 0, true);
+  // Known area: start at the contact step (never skip it: we need their name, phone and email).
+  var contactIdx = steps.findIndex(function (s) { return s.dataset.key === 'contact'; });
+  show(knownArea && contactIdx > 0 ? contactIdx : 0, true);
 })();
