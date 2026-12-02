@@ -134,7 +134,7 @@ function paymentBlock(method, price, ref, lead) {
     main.lines.map((l) => P(esc(l), `color:${C.muted};`)).join('') +
     (main.qr ? `<img src="https://tidyhausph.com/images/pay/${main.qr}" width="260" alt="${esc(main.name)} QR code" style="display:block;width:260px;max-width:100%;height:auto;border:0;margin:12px 0;border-radius:10px;">` : '') +
     (main.link ? `<p style="margin:12px 0;">${button(main.link, 'Pay with ' + main.name)}</p>` : '') +
-    P('After paying, reply to this email with a screenshot of your payment. That\'s it!') +
+    P('Please put your name in the payment note. No need to send a screenshot: we\'ll confirm by email once we receive it.') +
     P(`Prefer ${esc(others)}? Just reply and we'll send those details.`, `font-size:13px;color:${C.muted};margin-top:8px;`) +
     '</td></tr></table>';
 }

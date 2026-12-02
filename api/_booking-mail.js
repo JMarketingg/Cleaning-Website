@@ -70,7 +70,7 @@ function depositReminder(d) {
     preheader: `Your date isn't reserved yet. Pay ${peso(dep.deposit)} to keep it.`,
     badge: 'Your date is not reserved yet',
     title: `Still want your cleaning on ${d.date}, ${first}?`,
-    intro: `We haven't received your ${dep.full ? 'payment' : 'deposit'} yet, so <strong>your date is not reserved</strong>. Please pay <strong>${peso(dep.deposit)}</strong> to keep it. Already paid? Just reply with a screenshot and we'll update it.`,
+    intro: `We haven't received your ${dep.full ? 'payment' : 'deposit'} yet, so <strong>your date is not reserved</strong>. Please pay <strong>${peso(dep.deposit)}</strong> to keep it. Already paid? No need to send a screenshot. We'll confirm as soon as we receive it.`,
     body: mail.card([...qty(d), [dep.full ? 'Pay now' : 'Deposit', peso(dep.deposit)], ['Reference', d.ref]]) +
       mail.section('How to pay', payBox(d, dep.deposit, `Please pay <strong>${mail.esc(peso(dep.deposit))}</strong> to reserve your date`)) +
       mail.section('Changed your plans?', P('No problem. Just reply and let us know, and we\'ll free up the date.'))
