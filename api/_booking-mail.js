@@ -31,6 +31,15 @@ function policySection() {
   return mail.section('Cancellation policy', mail.list(POLICY.map(mail.esc)));
 }
 
+
+// Notes the customer sees: drop office-only lines (other times they picked, how they found us, contact
+// preference, policy, photos, promo, price/payment echoes) and say the equipment line plainly.
+function customerNotes(n) {
+  const HIDE = /^(times that work|heard about us|preferred contact|policy|photos|promo|price|payment|email|ref|size)\b/i;
+  return String(n || '').split(/\n+/).map((l) => l.trim()).filter((l) => l && !HIDE.test(l))
+    .map((l) => /^equipment:/i.test(l) ? (/own equipment|bring/i.test(l) && !/use my/i.test(l) ? 'Your cleaner brings all equipment and supplies' : 'We\'ll use your equipment and supplies') : l)
+    .join('\n');
+}
 const qty = (d) => [
   ['Date', d.date], ['Time', d.time], ['Address', d.address], ['Service', d.service], ['Size', d.size]
 ];
@@ -52,7 +61,7 @@ function depositRequest(d) {
       ? `Your cleaning is less than 24 hours away, so the <strong>full amount (${peso(dep.price)})</strong> is paid to book it. <strong>Your date is reserved once we receive it.</strong>`
       : `To reserve your date, please pay a <strong>${DEPOSIT_PCT}% deposit of ${peso(dep.deposit)}</strong>. <strong>Your date is only held once the deposit is paid.</strong> The rest (${peso(dep.rest)}) is paid on the day, before or after the cleaning.`,
     body: mail.card([...qty(d), ['Price', peso(dep.price)], [dep.full ? 'Pay now (full amount)' : `Deposit now (${DEPOSIT_PCT}%)`, peso(dep.deposit)],
-      dep.full ? ['', ''] : ['Rest, on the day', peso(dep.rest)], ['Reference', d.ref], ['Notes', d.notes]]) +
+      dep.full ? ['', ''] : ['Rest, on the day', peso(dep.rest)], ['Reference', d.ref], ['Notes', customerNotes(d.notes)]]) +
       mail.section(dep.full ? 'How to pay' : 'How to pay your deposit', payBox(d, dep.deposit,
         dep.full ? `Please pay <strong>${mail.esc(peso(dep.deposit))}</strong> to book` : `Please pay your <strong>${mail.esc(peso(dep.deposit))} deposit within 24 hours</strong> to reserve your date`)) +
       (overtimeLine(d) ? mail.section('If more time is needed', P(overtimeLine(d))) : '') +
@@ -95,7 +104,7 @@ function confirmed(d) {
     badge: 'Booking confirmed',
     title: `You're all set, ${first}!`,
     intro: `We received your ${rest ? 'deposit' : 'payment'}, so your cleaning is <strong>confirmed</strong>${d.ref ? `. Your booking reference is <strong style="white-space:nowrap;">${mail.esc(d.ref)}</strong>` : ''}.`,
-    body: mail.card([...qty(d), ['Price', peso(d.price)], ['Paid', peso(paid)], rest ? ['Rest, on the day', peso(rest)] : ['', ''], ['Payment', d.payment], ['Notes', d.notes]]) +
+    body: mail.card([...qty(d), ['Price', peso(d.price)], ['Paid', peso(paid)], rest ? ['Rest, on the day', peso(rest)] : ['', ''], ['Payment', d.payment], ['Notes', customerNotes(d.notes)]]) +
       (rest ? mail.section('Paying the rest', payBox(d, rest, `Please pay the rest, <strong>${mail.esc(peso(rest))}</strong>, on the day (before or after the cleaning)`)) : '') +
       (overtimeLine(d) ? mail.section('If more time is needed', P(overtimeLine(d))) : '') +
       (cal ? `<p style="margin:16px 0 0;">${mail.button(cal, 'Google Calendar')}&nbsp; ${mail.button(ics, 'Apple or Outlook calendar')}</p>` : '') +
