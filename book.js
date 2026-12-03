@@ -81,7 +81,7 @@
     sofa: function () { if (!sofaSubtotal()) return 'Pick at least one item to clean.'; },
     area: function () {
       if (!value('area')) return 'Pick your area.';
-      if (value('area') === 'other' && !value('area_other')) return 'Tell us your city or area.';
+      if (value('area') === 'other' && !value('area_other')) return 'Pick your city.';
     },
     service: function () { if (!value('service')) return 'Pick a service.'; },
     place: function () { if (!value('place')) return 'Pick the type of place.'; },
@@ -181,7 +181,7 @@
     var step = steps[current];
     if (e.target.type !== 'radio' || step.dataset.auto !== 'true') return;
     if (e.target.name === 'area' && e.target.value === 'other') {
-      syncAreaOther(); form.elements.area_other.focus();
+      syncAreaOther(); form.elements.area_city.focus();
       return;
     }
     // Weekly or every 2 weeks: stay on this step so they can see the prepaid package option.
@@ -220,7 +220,20 @@
   };
   var DISCOUNTS = {};
 
-  var TRAVEL_FEE = 200;
+  // Travel fee by city (owner, Dec 4 2026). Makati and BGC: free. The cleaner keeps the whole fee.
+  function travelFee() {
+    if (value('area') !== 'other') return 0;
+    var s = form.elements.area_city, o = s && s.options[s.selectedIndex];
+    return o ? Number(o.getAttribute('data-fee')) || 0 : 0;
+  }
+  form.addEventListener('change', function (e) {
+    if (e.target.name !== 'area_city') return;
+    var v = e.target.value;
+    form.elements.area_other.value = v === 'other' ? 'Outside Metro Manila' : v;
+    var box = document.getElementById('bk-area-other'), note = document.getElementById('bk-far-note');
+    if (v === 'other' && !note && box) { note = document.createElement('p'); note.id = 'bk-far-note'; note.className = 'bk-hint'; note.innerHTML = 'We may not reach your area yet. <a href="https://m.me/61595598907795" target="_blank" rel="noopener">Message us</a> first and we\'ll let you know.'; box.after(note); }
+    if (note) note.hidden = v !== 'other';
+  });
 
   // Optional add-ons; each checkbox has its own price (data-price). Inside cabinets is already part of move-in/out.
   // Organizing and decluttering is ₱300 per hour.
@@ -277,9 +290,9 @@
       notes.push(discount.label + ', regular ' + peso(amount));
     }
     // Outside Makati and BGC: a travel fee on every visit (not discounted).
-    if (value('area') === 'other') {
-      perVisit += TRAVEL_FEE;
-      notes.push(peso(TRAVEL_FEE) + ' travel fee');
+    if (travelFee()) {
+      perVisit += travelFee();
+      notes.push(peso(travelFee()) + ' travel fee');
     }
     var p = promo();
     if (!p) return peso(perVisit) + (notes.length ? ' (' + notes.join('; ') + ')' : '');
