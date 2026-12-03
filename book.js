@@ -292,7 +292,7 @@
     // Outside Makati and BGC: a travel fee on every visit (not discounted).
     if (travelFee()) {
       perVisit += travelFee();
-      notes.push(peso(travelFee()) + ' travel fee');
+      notes.push(peso(travelFee()) + ' transportation fee');
     }
     var p = promo();
     if (!p) return peso(perVisit) + (notes.length ? ' (' + notes.join('; ') + ')' : '');
