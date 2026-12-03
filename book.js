@@ -144,6 +144,7 @@
     nextBtn.hidden = last;
     nextBtn.disabled = false; nextBtn.textContent = NEXT_TEXT;
     if (steps[i].dataset.key === 'when') syncWhenMode();
+    if (steps[i].dataset.key === 'details') renderTeam();
     errorBox.textContent = '';
     if (last) buildSummary();
     if (!first) saveProgressSoon();
@@ -267,6 +268,7 @@
       amount += EXTRA_BATHROOM[value('bathrooms')] || 0;
       amount += addonTotal();
     }
+    amount += teamFee();
     var notes = [];
     var perVisit = amount;
     var discount = DISCOUNTS[value('frequency')];
@@ -305,6 +307,7 @@
     if (value('email')) lines.push(['Email', value('email')]);
     lines.push(['Equipment', label('equipment')]);
     if (addonText()) lines.push(['Add-ons', addonText()]);
+    if (teamText()) lines.push(['Team', teamText().replace(/^Cleaners: /, '')]);
     if (allNotes()) lines.push(['Notes', allNotes()]);
     lines.push(['Payment', label('payment')]);
     if (promo()) lines.push(['Promo code', promo().code]);
@@ -495,6 +498,7 @@
     if (estimatedPrice()) extra.push('Price: ' + estimatedPrice());
     extra.push('Payment: ' + label('payment'));
     extra.push('Equipment: ' + label('equipment'));
+    if (teamText()) extra.push(teamText());
     if (addonText()) extra.push('Add-ons: ' + addonText());
     if (photoCount) extra.push('Photos: ' + photoCount + ' (in the CRM)');
     else if (photosLater) extra.push('Photos: optional, may send later (OK to confirm without)');
@@ -540,7 +544,7 @@
 
   // The equipment choice rides along in the notes, so it reaches the owner, the CRM and the cleaner.
   function notesWithEquipment() {
-    return ['Equipment: ' + label('equipment'), (form.elements.same_cleaner && form.elements.same_cleaner.checked) ? 'Same cleaner: yes, if possible (returning customer)' : '', (form.elements.package && form.elements.package.checked && !document.getElementById('bk-pkg').hidden) ? 'Package: 4 visits prepaid (5% off)' : '', addonText() ? 'Add-ons: ' + addonText() : '', photoCount ? 'Photos: ' + photoCount + ' (in the CRM)' : (photosLater ? 'Photos: optional, may send later (OK to confirm without)' : ''), prefText(), heardText(), allNotes()].filter(Boolean).join('\n');
+    return ['Equipment: ' + label('equipment'), teamText(), (form.elements.same_cleaner && form.elements.same_cleaner.checked) ? 'Same cleaner: yes, if possible (returning customer)' : '', (form.elements.package && form.elements.package.checked && !document.getElementById('bk-pkg').hidden) ? 'Package: 4 visits prepaid (5% off)' : '', addonText() ? 'Add-ons: ' + addonText() : '', photoCount ? 'Photos: ' + photoCount + ' (in the CRM)' : (photosLater ? 'Photos: optional, may send later (OK to confirm without)' : ''), prefText(), heardText(), allNotes()].filter(Boolean).join('\n');
   }
 
   var sending = false;
@@ -712,7 +716,47 @@
   var LEAD_MIN = 12 * 60;
   function slotAbs(d, s) { return d === nowManila.today ? s : d === nowManila.tomorrow ? 1440 + s : 1e9; } // Minutes; GAP is the break and travel between jobs.
 
-  function durationMinutes() {
+  // ---- Team size (owner, Dec 4 2026) ----
+  // Studio/1BR: 1 or 2 cleaners. 2BR+ (and medium/large offices): up to 3. +₱500 per extra cleaner the customer asks for.
+  // Over 6 hours for 1 cleaner: we send 2 at no extra cost. 4+ cleaners: message us (custom quote).
+  var TEAM_FEE = 500, TEAM_FACTOR = { 1: 1, 2: 0.6, 3: 0.42 };
+  function teamInfo() {
+    if (isItems() || !value('service')) return null;
+    var solo = soloMinutes();
+    var small = value('place') === 'office' ? value('office_size') === 'small' : ['studio', '1'].indexOf(value('bedrooms')) !== -1;
+    var base = solo > 360 ? 2 : 1, max = small ? 2 : 3;
+    if (base > max) max = base;
+    if (solo <= 150) max = base; // 2.5 hours or less: an extra cleaner barely saves time
+    return { solo: solo, base: base, max: max };
+  }
+  function teamCount() { var t = teamInfo(); if (!t) return 1; var n = Number(value('team')) || t.base; return Math.min(Math.max(n, t.base), t.max); }
+  function teamFee() { var t = teamInfo(); return t ? (teamCount() - t.base) * TEAM_FEE : 0; }
+  function teamMinutes(n) { var t = teamInfo(); if (!t) return 0; return Math.max(90, Math.ceil(t.solo * TEAM_FACTOR[n] / 30) * 30); }
+  function teamText() {
+    var t = teamInfo(); if (!t) return ''; var n = teamCount();
+    if (n === 1) return '';
+    return 'Cleaners: ' + n + (teamFee() ? ' (finish faster, +' + peso(teamFee()) + ')' : ' (included for a job this size)');
+  }
+  function renderTeam() {
+    var box = document.getElementById('bk-team'); if (!box) return;
+    var t = teamInfo(); if (!t || t.max === t.base && t.base === 1) { box.hidden = true; box.innerHTML = ''; return; }
+    var cur = teamCount(), html = '<span>How many cleaners?</span>' +
+      (t.base === 2 ? '<p class="bk-hint" style="margin:4px 0 0;">This is a bigger job, so we send 2 cleaners at no extra cost.</p>' : '') +
+      '<div class="bk-options" style="margin-top:8px;">';
+    for (var n = t.base; n <= t.max; n++) {
+      var fee = (n - t.base) * TEAM_FEE;
+      html += '<label class="bk-option"><input type="radio" name="team" value="' + n + '"' + (n === cur ? ' checked' : '') + ' data-label="' + n + ' cleaner' + (n > 1 ? 's' : '') + '"><span><em class="bk-txt"><b>' + n + ' cleaner' + (n > 1 ? 's' : '') + '</b> <small class="bk-optional">&nbsp;· about ' + hoursText(teamMinutes(n)) + ' · ' + (fee ? '+' + peso(fee) + (n - t.base === 1 ? ', finish faster' : ', fastest') : 'included') + '</small></em></span></label>';
+    }
+    html += '</div><p class="bk-hint" style="margin-top:6px;">Need 4 or more cleaners? <a href="https://m.me/61595598907795" target="_blank" rel="noopener">Message us</a> for a custom quote.</p>';
+    box.innerHTML = html; box.hidden = false;
+  }
+  form.addEventListener('change', function (e) {
+    if (['service', 'place', 'bedrooms', 'bathrooms', 'office_size', 'organize_hours', 'curtain_windows'].indexOf(e.target.name) !== -1) renderTeam();
+    if (e.target.name === 'team') { renderTeam(); if (typeof buildSummary === 'function') try { buildSummary(); } catch (_) {} }
+  });
+
+  function durationMinutes() { var t = teamInfo(); return t ? teamMinutes(teamCount()) : soloMinutes(); }
+  function soloMinutes() {
     if (isAircon()) { var c = acCounts(); return Math.max(60, Math.ceil((c.s * 60 + c.w * 45) / 30) * 30); }
     if (isSofa()) return Math.min(480, Math.max(120, Math.ceil(sofaSubtotal() / 1000) * 60));
     if (value('place') === 'office') return (OFFICE_HOURS[value('office_size')] || 4) * 60;
