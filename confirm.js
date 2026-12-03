@@ -15,6 +15,14 @@
       Object.keys(data).forEach(function (k) {
         if (form.elements[k] && data[k]) form.elements[k].value = data[k];
       });
+      // Request mode: the customer picked several times. Clear date/time so the owner types the ONE that was agreed.
+      if (/one of the times/i.test(data.date || '') || /;/.test(data.time || '')) {
+        form.elements.date.value = ''; form.elements.time.value = '';
+        var hint = document.createElement('p'); hint.className = 'bk-hint';
+        hint.style.cssText = 'background:#FFF4E8;border:1.5px solid #D9822B;border-radius:12px;padding:10px 12px;font-weight:700;';
+        hint.textContent = 'Customer\'s times: ' + (data.time || '') + '. Type the ONE time you agreed with them below (date like "Thu, Dec 10, 2026", time like "2:00 PM").';
+        form.elements.date.closest('label').before(hint);
+      }
     }
   } catch (e) {
     // A broken link just means the form starts empty.

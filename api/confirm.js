@@ -167,6 +167,8 @@ module.exports = async function handler(req, res) {
   const startIso = times ? isoFromCompact(times.start) : null;
   const price = Number((String(d.price).match(/₱?\s*([\d,]+)/) || [])[1]?.replace(/,/g, '') || 0);
   if (!price) return res.status(400).json({ ok: false, error: 'Write the price as a number, like ₱1,500' });
+  // Request-mode bookings list several times. One exact date and start time must be picked before the deposit email goes out.
+  if (!startIso) return res.status(400).json({ ok: false, error: 'Pick ONE of the customer\'s times first. Date like "Thu, Dec 10, 2026" and time like "2:00 PM".' });
   const reqMail = bm.depositRequest({ ...d, price, start: startIso, ref });
 
   try {
