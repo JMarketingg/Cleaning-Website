@@ -132,6 +132,25 @@ async function createCrmJob(d, quoteId) {
 
 const FIELDS = ['name', 'email', 'phone', 'service', 'size', 'date', 'time', 'address', 'price', 'payment', 'notes'];
 
+// One start time ("2:00 PM") -> a range ("2:00 PM to 4:00 PM"), using the usual hours for the job.
+function addEndTime(service, size, time) {
+  const t = String(time || '').trim();
+  if (/\bto\b/i.test(t)) return t;
+  const m = t.match(/^(\d{1,2})(?::(\d{2}))?\s*(AM|PM)$/i);
+  if (!m) return t;
+  const svc = String(service || ''), sz = String(size || '');
+  const kind = /deep|move|party/i.test(svc) ? 'deep' : 'std';
+  const beds = /studio/i.test(sz) ? 0 : +((sz.match(/(\d)\s*bed/i) || [])[1] || 1);
+  const H = { std: [2, 2.5, 3, 4, 5], deep: [3, 4, 5, 6, 8] }[kind];
+  let hrs = /office/i.test(svc) ? 4 : H[Math.min(beds, 4)];
+  const baths = +((sz.match(/(\d)\s*bath/i) || [])[1] || 1);
+  if (baths > 1) hrs += (kind === 'deep' ? 1 : 0.5) * Math.min(baths - 1, 2);
+  let start = (+m[1] % 12) * 60 + (+(m[2] || 0)) + (/pm/i.test(m[3]) ? 720 : 0);
+  const end = start + Math.round(hrs * 60);
+  const fmt = (x) => { const h = Math.floor(x / 60) % 24, mi = x % 60; return ((h + 11) % 12 + 1) + ':' + String(mi).padStart(2, '0') + (h < 12 ? ' AM' : ' PM'); };
+  return fmt(start) + ' to ' + fmt(end);
+}
+
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
@@ -160,6 +179,7 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ ok: false, error: 'The customer needs a valid email address' });
   }
 
+  d.time = addEndTime(d.service, d.size, d.time);
   const ref = /^TH-[A-Z0-9]{6}$/.test(signed.ref || '') ? signed.ref : '';
   // Deposit policy (Nov 2026): this email asks for the 25% deposit (or the full amount if the
   // cleaning is less than 24 hours away). "Confirmed" is sent later, when the deposit is marked paid in the CRM.
