@@ -1157,3 +1157,7 @@ html:not(.js) .checklist-panels { display: grid; gap: 24px; }
 .bk-req-picked { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.6; }
 
 .bk-field[hidden], .bk-addon-desc[hidden] { display: none !important; }
+
+.bk-size { display: block; margin-top: 4px; font-size: 0.78em; font-weight: 500; color: var(--mute, #6E7D70); white-space: nowrap; }
+.bk-option span:has(.bk-size) { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
+.bk-option .bk-size { white-space: normal; }
