@@ -730,9 +730,9 @@
   function slotAbs(d, s) { return d === nowManila.today ? s : d === nowManila.tomorrow ? 1440 + s : 1e9; } // Minutes; GAP is the break and travel between jobs.
 
   // ---- Team size (owner, Dec 4 2026) ----
-  // Studio/1BR: 1 or 2 cleaners. 2BR+ (and medium/large offices): up to 3. +₱500 per extra cleaner the customer asks for.
+  // Studio/1BR: 1 or 2 cleaners. 2BR+ (and medium/large offices): up to 3. +₱300 per extra cleaner (owner, Dec 5 2026; may go back to ₱500).
   // Over 6 hours for 1 cleaner: we send 2 at no extra cost. 4+ cleaners: message us (custom quote).
-  var TEAM_FEE = 500, TEAM_FACTOR = { 1: 1, 2: 0.6, 3: 0.42 };
+  var TEAM_FEE = 300, TEAM_FACTOR = { 1: 1, 2: 0.6, 3: 0.42 };
   function teamInfo() {
     if (isItems() || !value('service')) return null;
     var solo = soloMinutes();
@@ -743,7 +743,7 @@
     return { solo: solo, base: base, max: max };
   }
   function teamCount() { var t = teamInfo(); if (!t) return 1; var n = Number(value('team')) || t.base; return Math.min(Math.max(n, t.base), t.max); }
-  // Every cleaner after the first is +₱500, even when the job size needs 2 (owner, Dec 4 2026).
+  // Every cleaner after the first is +₱300, even when the job size needs 2 (owner, Dec 4 2026).
   function teamFee() { var t = teamInfo(); return t ? (teamCount() - 1) * TEAM_FEE : 0; }
   function teamMinutes(n) { var t = teamInfo(); if (!t) return 0; return Math.max(90, Math.ceil(t.solo * TEAM_FACTOR[n] / 30) * 30); }
   function teamText() {
@@ -755,7 +755,7 @@
     var box = document.getElementById('bk-team'); if (!box) return;
     var t = teamInfo(); if (!t || t.max === t.base && t.base === 1) { box.hidden = true; box.innerHTML = ''; return; }
     var cur = teamCount(), html = '<span>How many cleaners?</span>' +
-      (t.base === 2 ? '<p class="bk-hint" style="margin:4px 0 0;">This is a bigger job, so it needs at least 2 cleaners (+₱500 for the 2nd cleaner).</p>' : '') +
+      (t.base === 2 ? '<p class="bk-hint" style="margin:4px 0 0;">This is a bigger job, so it needs at least 2 cleaners (+₱300 for the 2nd cleaner).</p>' : '') +
       '<div class="bk-options" style="margin-top:8px;">';
     for (var n = t.base; n <= t.max; n++) {
       var fee = (n - 1) * TEAM_FEE;
