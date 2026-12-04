@@ -743,22 +743,23 @@
     return { solo: solo, base: base, max: max };
   }
   function teamCount() { var t = teamInfo(); if (!t) return 1; var n = Number(value('team')) || t.base; return Math.min(Math.max(n, t.base), t.max); }
-  function teamFee() { var t = teamInfo(); return t ? (teamCount() - t.base) * TEAM_FEE : 0; }
+  // Every cleaner after the first is +₱500, even when the job size needs 2 (owner, Dec 4 2026).
+  function teamFee() { var t = teamInfo(); return t ? (teamCount() - 1) * TEAM_FEE : 0; }
   function teamMinutes(n) { var t = teamInfo(); if (!t) return 0; return Math.max(90, Math.ceil(t.solo * TEAM_FACTOR[n] / 30) * 30); }
   function teamText() {
     var t = teamInfo(); if (!t) return ''; var n = teamCount();
     if (n === 1) return '';
-    return 'Cleaners: ' + n + (teamFee() ? ' (finish faster, +' + peso(teamFee()) + ')' : ' (included for a job this size)');
+    return 'Cleaners: ' + n + ' (+' + peso(teamFee()) + (n > t.base ? ', finish faster' : ', needed for a job this size') + ')';
   }
   function renderTeam() {
     var box = document.getElementById('bk-team'); if (!box) return;
     var t = teamInfo(); if (!t || t.max === t.base && t.base === 1) { box.hidden = true; box.innerHTML = ''; return; }
     var cur = teamCount(), html = '<span>How many cleaners?</span>' +
-      (t.base === 2 ? '<p class="bk-hint" style="margin:4px 0 0;">This is a bigger job, so we send 2 cleaners at no extra cost.</p>' : '') +
+      (t.base === 2 ? '<p class="bk-hint" style="margin:4px 0 0;">This is a bigger job, so it needs at least 2 cleaners (+₱500 for the 2nd cleaner).</p>' : '') +
       '<div class="bk-options" style="margin-top:8px;">';
     for (var n = t.base; n <= t.max; n++) {
-      var fee = (n - t.base) * TEAM_FEE;
-      html += '<label class="bk-option"><input type="radio" name="team" value="' + n + '"' + (n === cur ? ' checked' : '') + ' data-label="' + n + ' cleaner' + (n > 1 ? 's' : '') + '"><span><em class="bk-txt"><b>' + n + ' cleaner' + (n > 1 ? 's' : '') + '</b> <small class="bk-optional">&nbsp;· about ' + hoursText(teamMinutes(n)) + ' · ' + (fee ? '+' + peso(fee) + (n - t.base === 1 ? ', finish faster' : ', fastest') : 'included') + '</small></em></span></label>';
+      var fee = (n - 1) * TEAM_FEE;
+      html += '<label class="bk-option"><input type="radio" name="team" value="' + n + '"' + (n === cur ? ' checked' : '') + ' data-label="' + n + ' cleaner' + (n > 1 ? 's' : '') + '"><span><em class="bk-txt"><b>' + n + ' cleaner' + (n > 1 ? 's' : '') + '</b> <small class="bk-optional">&nbsp;· about ' + hoursText(teamMinutes(n)) + ' · ' + (fee ? '+' + peso(fee) + (n === t.base ? ', needed for this size' : n === t.max ? ', fastest' : ', finish faster') : 'included') + '</small></em></span></label>';
     }
     html += '</div><p class="bk-hint" style="margin-top:6px;">Need 4 or more cleaners? <a href="https://m.me/61595598907795" target="_blank" rel="noopener">Message us</a> for a custom quote.</p>';
     box.innerHTML = html; box.hidden = false;
