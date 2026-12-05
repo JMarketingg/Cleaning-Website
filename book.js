@@ -30,14 +30,16 @@
   function fullAddress() { var u = value('unit'), b = value('building'); return u && b ? 'Unit ' + u.replace(/^unit\s*/i, '') + ', ' + b : b; }
   function isAircon() { return value('service') === 'aircon'; }
   function isSofa() { return value('service') === 'sofa'; }
-  // Services priced per item (aircon units; sofas, mattresses and carpets) have their own step.
-  function isItems() { return isAircon() || isSofa(); }
+  function isGrease() { return value('service') === 'greasetrap'; }
+  // Services priced per item (aircon units; sofas, mattresses and carpets; grease trap) have their own step.
+  function isItems() { return isAircon() || isSofa() || isGrease(); }
+  function itemLabel() { return isSofa() ? 'Items' : isGrease() ? 'Grease trap' : 'Aircon'; }
   function applies(step) {
     // Item services skip the place, size and how-often questions.
     if (isItems()) return step.dataset.skipAircon !== 'true' && (!step.dataset.only || step.dataset.only === value('service'));
     var only = step.dataset.only;
     if (!only) return true;
-    if (only === 'aircon' || only === 'sofa') return false;
+    if (only === 'aircon' || only === 'sofa' || only === 'greasetrap') return false;
     var isOffice = value('place') === 'office';
     return only === 'office' ? isOffice : !isOffice;
   }
@@ -74,11 +76,16 @@
     if (sofaSqft()) bits.push(sofaSqft() + ' sq ft floor carpet');
     return bits.join(', ');
   }
-  function itemPrice() { return isSofa() ? sofaPrice() : acPrice(); }
-  function itemText() { return isSofa() ? sofaText() : acText(); }
+  // Grease trap (owner, Dec 5 2026): home/condo ₱1,200; restaurant/commercial from ₱2,500 (final price after we check).
+  var GREASE = { home: 1200, commercial: 2500 };
+  function greasePrice() { return GREASE[value('gt_type')] || 0; }
+  function greaseText() { return value('gt_type') === 'commercial' ? 'Restaurant / commercial (starting price, final after we check the trap)' : value('gt_type') ? 'Home or condo' : ''; }
+  function itemPrice() { return isSofa() ? sofaPrice() : isGrease() ? greasePrice() : acPrice(); }
+  function itemText() { return isSofa() ? sofaText() : isGrease() ? greaseText() : acText(); }
 
   var validators = {
     sofa: function () { if (!sofaSubtotal()) return 'Pick at least one item to clean.'; },
+    greasetrap: function () { if (!value('gt_type')) return 'Pick the type of place.'; },
     area: function () {
       if (!value('area')) return 'Pick your area.';
       if (value('area') === 'other' && !value('area_other')) return 'Pick your city.';
@@ -309,7 +316,7 @@
       ['Area', area],
       ['Service', label('service')],
       isItems() ? ['', ''] : ['Place', label('place')],
-      isItems() ? [isSofa() ? 'Items' : 'Aircon', itemText()] : isOffice ? ['Size', label('office_size')] : ['Size', label('bedrooms') + ', ' + label('bathrooms')],
+      isItems() ? [itemLabel(), itemText()] : isOffice ? ['Size', label('office_size')] : ['Size', label('bedrooms') + ', ' + label('bathrooms')],
       ['How often', isItems() ? 'One time' : label('frequency')],
       requestMode() ? ['Times that work', reqText()] : ['Date', formatDate(value('date'))],
       requestMode() ? ['', ''] : ['Time', label('time')],
@@ -380,7 +387,7 @@
     if (window.thTrack) window.thTrack('quote_step', 'lead_saved');
   }
   // After step 2, save each answer as they go, so a customer who stops still leaves what they picked.
-  var STEP_NAMES = { aircon: 'aircon details', sofa: 'sofa, mattress and carpet items', area: 'area', contact: 'contact', service: 'service', place: 'type of place', size: 'size', office: 'office size',
+  var STEP_NAMES = { aircon: 'aircon details', sofa: 'sofa, mattress and carpet items', greasetrap: 'grease trap', area: 'area', contact: 'contact', service: 'service', place: 'type of place', size: 'size', office: 'office size',
     frequency: 'how often', when: 'date and time', payment: 'payment', details: 'address and details', review: 'review (last step, did not press Send)' };
   function sendProgress(useBeacon) {
     if (!leadId || value('website')) return;
@@ -388,7 +395,7 @@
     var isOffice = value('place') === 'office';
     var body = { stage: 'lead', progress: true, lead_id: leadId, phone: value('phone'), name: value('name'),
       last_step: 'step ' + pos + ' of ' + visible.length + ' (' + (STEP_NAMES[steps[current].dataset.key] || steps[current].dataset.key) + ')',
-      service: label('service'), place: isItems() ? (isSofa() ? 'Items: ' : 'Aircon: ') + itemText() : label('place'),
+      service: label('service'), place: isItems() ? (itemLabel() + ': ') + itemText() : label('place'),
       bedrooms: isOffice || isItems() ? '' : label('bedrooms'), bathrooms: isOffice || isItems() ? '' : label('bathrooms'), office_size: isOffice ? label('office_size') : '',
       frequency: label('frequency'), date: value('date'), time: label('time'), building: fullAddress(),
       notes: [value('payment') ? 'Payment: ' + label('payment') : '', addonText() ? 'Add-ons: ' + addonText() : '', allNotes()].filter(Boolean).join('\n') };
@@ -526,7 +533,7 @@
       phone: value('phone'),
       area: value('area') === 'other' ? value('area_other') : label('area'),
       service: label('service'),
-      place: isItems() ? (isSofa() ? 'Items: ' : 'Aircon: ') + itemText() : label('place'),
+      place: isItems() ? (itemLabel() + ': ') + itemText() : label('place'),
       bedrooms: isOffice || isItems() ? '' : label('bedrooms'),
       bathrooms: isOffice || isItems() ? '' : label('bathrooms'),
       office_size: isOffice ? label('office_size') : '',
@@ -773,6 +780,7 @@
   function soloMinutes() {
     if (isAircon()) { var c = acCounts(); return Math.max(60, Math.ceil((c.s * 60 + c.w * 45) / 30) * 30); }
     if (isSofa()) return Math.min(480, Math.max(120, Math.ceil(sofaSubtotal() / 1000) * 60));
+    if (isGrease()) return value('gt_type') === 'commercial' ? 180 : 90;
     if (value('place') === 'office') return (OFFICE_HOURS[value('office_size')] || 4) * 60;
     // Move-in/out takes about as long as a deep clean.
     var kind = PRICE_TABLE[value('service')] === 'standard' ? 'standard' : 'deep';
