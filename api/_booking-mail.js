@@ -36,9 +36,12 @@ function policySection() {
 // preference, policy, photos, promo, price/payment echoes) and say the equipment line plainly.
 function customerNotes(n) {
   const HIDE = /^(times that work|heard about us|preferred contact|policy|photos|promo|price|payment|email|ref|size)\b/i;
-  return String(n || '').split(/\n+/).map((l) => l.trim()).filter((l) => l && !HIDE.test(l))
-    .map((l) => /^equipment:/i.test(l) ? (/own equipment|bring/i.test(l) && !/use my/i.test(l) ? 'Your cleaner brings all equipment and supplies' : 'We\'ll use your equipment and supplies') : l)
-    .join('\n');
+  const lines = String(n || '').split(/\n+/).map((l) => l.trim()).filter((l) => l && !HIDE.test(l));
+  const crew = Number((lines.join('\n').match(/^cleaners:\s*(\d)/im) || [])[1] || 1);
+  // "Cleaners: 2 (+₱300, finish faster)" → "2 cleaners"; equipment line in plain words; one line each, joined with " · ".
+  return lines.map((l) => /^cleaners:/i.test(l) ? (crew > 1 ? crew + ' cleaners' : '')
+    : /^equipment:/i.test(l) ? (/own equipment|bring/i.test(l) && !/use my/i.test(l) ? (crew > 1 ? 'Your cleaners bring' : 'Your cleaner brings') + ' all equipment and supplies' : 'We\'ll use your equipment and supplies')
+    : l.replace(/\s*\(\+?₱[\d,]+[^)]*\)/g, '')).filter(Boolean).join(' · ');
 }
 const qty = (d) => [
   ['Date', d.date], ['Time', d.time], ['Address', d.address], ['Service', d.service], ['Size', d.size]
