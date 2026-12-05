@@ -116,7 +116,8 @@ async function createCrmJob(d, quoteId) {
       metadata: {
         ref: d.ref || null, payment: d.payment || null, from: 'website', quote_request_id: quoteId || null,
         deposit_required: true, deposit_amount: d.deposit ? d.deposit.deposit : null, deposit_full: !!(d.deposit && d.deposit.full),
-        deposit_requested_at: new Date().toISOString(), policy_version: '2026-11', planned_technician_id: cleaners.length === 1 ? cleaners[0].id : null,
+        deposit_requested_at: new Date().toISOString(), policy_version: '2026-11', planned_technician_id: d.pick ? d.pick.tech_ids[0] : (cleaners.length === 1 ? cleaners[0].id : null),
+        planned_secondary_technician_id: d.pick && d.pick.tech_ids[1] ? d.pick.tech_ids[1] : null, request_offer_id: d.pick ? d.pick.offer_id : null,
         // "₱200 travel fee" in the price note means the place is outside Makati and BGC.
         travel_fee: (String(d.price).match(/₱\s*([\d,]+) (?:travel|transportation) fee/i) || [])[1] ? Number(String(d.price).match(/₱\s*([\d,]+) (?:travel|transportation) fee/i)[1].replace(/,/g, '')) : null,
         // With a promo, the first visit is cheaper; regular visits after it use this price.
@@ -128,6 +129,25 @@ async function createCrmJob(d, quoteId) {
     await crm(`quote_requests?id=eq.${quoteId}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ booking_id: booking.id }) });
   }
   return booking.id;
+}
+
+// Request offers (CRM api/_lib/request-offers.js): cleaners took this request in the app and picked one of
+// the customer's times. Returns { start, date, time, cleaners, tech_ids, offer_id } or null.
+async function offerPick(phone) {
+  const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env;
+  const p = phPhone(phone);
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !p) return null;
+  const qs = await crm(`quote_requests?select=id&phone=eq.${encodeURIComponent(p)}&order=created_at.desc&limit=5`);
+  if (!qs.length) return null;
+  const offers = await crm(`request_offers?select=id,quote_request_id,windows,chosen,claims:request_offer_claims(technician_id,seat,tech:technicians(name))&status=eq.filled&quote_request_id=in.(${qs.map((q) => q.id).join(',')})&order=created_at.desc&limit=1`);
+  const o = offers[0];
+  if (!o || o.chosen == null) return null;
+  const start = o.windows[o.chosen].start;
+  const claims = (o.claims || []).sort((a, b) => a.seat - b.seat);
+  const f = (opt) => new Date(start).toLocaleString('en-US', { timeZone: 'Asia/Manila', ...opt });
+  return { offer_id: o.id, quote_request_id: o.quote_request_id, start, label: o.windows[o.chosen].label,
+    date: f({ weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }), time: f({ hour: 'numeric', minute: '2-digit', hour12: true }),
+    cleaners: claims.map((c) => c.tech && c.tech.name).filter(Boolean), tech_ids: claims.map((c) => c.technician_id) };
 }
 
 const FIELDS = ['name', 'email', 'phone', 'service', 'size', 'date', 'time', 'address', 'price', 'payment', 'notes'];
@@ -165,6 +185,12 @@ module.exports = async function handler(req, res) {
   const signed = readToken(body.token, CONFIRM_SECRET);
   if (!signed) {
     return res.status(401).json({ ok: false, error: 'Open this page from the button in the request email' });
+  }
+
+  // Peek (Dec 5 2026): the page asks which time and cleaners were picked in the cleaner app for this request.
+  if (body.peek) {
+    try { return res.status(200).json({ ok: true, pick: await offerPick(signed.phone) }); }
+    catch (e) { console.error(e); return res.status(200).json({ ok: true, pick: null }); }
   }
 
   const d = {};
@@ -212,7 +238,13 @@ module.exports = async function handler(req, res) {
     crmUpdated = !!quoteId;
     // Confirming the same booking again (e.g. to resend the email) must not make a second job.
     const dup = ref ? await crm(`bookings?select=id&metadata->>ref=eq.${ref}&limit=1`) : [];
-    jobCreated = dup.length ? false : !!(await createCrmJob({ ...d, ref }, quoteId));
+    // Cleaners who took this request in the app are planned on the job, if the owner kept their time.
+    const pick = await offerPick(d.phone).catch(() => null);
+    const usePick = pick && Date.parse(pick.start) === Date.parse(startIso) ? pick : null;
+    jobCreated = dup.length ? false : !!(await createCrmJob({ ...d, ref, pick: usePick }, quoteId));
+    if (usePick && jobCreated) {
+      await crm(`request_offers?id=eq.${usePick.offer_id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'sent', sent_at: new Date().toISOString() }) });
+    }
   } catch (e) {
     // The confirmation already went out; the owner can update the CRM by hand.
     console.error(e);

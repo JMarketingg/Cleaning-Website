@@ -49,6 +49,18 @@
         tip.textContent = 'It fills in the start of that window. You can still edit the time (e.g. 11:30 AM).';
         box.appendChild(tip);
         form.elements.date.closest('label').before(box);
+        // Cleaners may already have taken this request in the cleaner app and picked a time: use it.
+        fetch('/api/confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: token, peek: true }) })
+          .then(function (r) { return r.json(); })
+          .then(function (r) {
+            var p = r && r.pick; if (!p) return;
+            form.elements.date.value = p.date; form.elements.time.value = p.time;
+            btns.forEach(function (o) { var on = o.textContent === p.label; o.style.background = on ? '#26372D' : '#fff'; o.style.color = on ? '#fff' : '#26372D'; });
+            var ok = document.createElement('p');
+            ok.style.cssText = 'margin:10px 0 0;padding:8px 10px;border-radius:10px;background:#E3F1E4;color:#2F7D3A;font-weight:800;';
+            ok.textContent = '✅ ' + (p.cleaners || []).join(' + ') + ' took ' + p.date + ', ' + p.time + ' in the cleaner app. They\'ll be on the job once the deposit is paid.';
+            box.appendChild(ok);
+          }).catch(function () {});
       }
     }
   } catch (e) {
