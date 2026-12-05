@@ -62,7 +62,7 @@ function depositRequest(d) {
     title: `Your price is ready, ${first}!`,
     intro: dep.full
       ? `Your cleaning is less than 24 hours away, so the <strong>full amount (${peso(dep.price)})</strong> is paid to book it. <strong>Your date is reserved once we receive it.</strong>`
-      : `To reserve your date, please pay a <strong>${DEPOSIT_PCT}% deposit of ${peso(dep.deposit)}</strong>. <strong>Your date is only held once the deposit is paid.</strong> The rest (${peso(dep.rest)}) is paid on the day, before or after the cleaning.`,
+      : `To reserve your date, please pay a <strong>${DEPOSIT_PCT}% deposit of ${peso(dep.deposit)}</strong>. <strong>Your date is only held once the deposit is paid.</strong> The rest (${peso(dep.rest)}) is paid on the day, before or after the cleaning, by ${REST_METHODS}.`,
     body: mail.card([...qty(d), ['Price', peso(dep.price)], [dep.full ? 'Pay now (full amount)' : `Deposit now (${DEPOSIT_PCT}%)`, peso(dep.deposit)],
       dep.full ? ['', ''] : ['Rest, on the day', peso(dep.rest)], ['Reference', d.ref], ['Notes', customerNotes(d.notes)]]) +
       mail.section(dep.full ? 'How to pay' : 'How to pay your deposit', payBox(d, dep.deposit,
@@ -70,7 +70,7 @@ function depositRequest(d) {
       (overtimeLine(d) ? mail.section('If more time is needed', P(overtimeLine(d))) : '') +
       policySection() +
       P('By paying the deposit, you agree to our cancellation policy. Full terms: <a href="https://tidyhausph.com/terms-of-service" style="color:#344B38;font-weight:bold;">tidyhausph.com/terms-of-service</a>') +
-      mail.section('Questions?', P('Reply to this email, or text or call us at <a href="tel:+639923095621" style="color:#344B38;font-weight:bold;">+63 992 309 5621</a>.'))
+      mail.section('Questions?', P('Reply to this email, message us on <a href="viber://chat?number=%2B639923095621" style="color:#344B38;font-weight:bold;">Viber</a>, or text or call us at <a href="tel:+639923095621" style="color:#344B38;font-weight:bold;">+63 992 309 5621</a>.'))
   });
   return { subject, html, dep };
 }
@@ -91,11 +91,14 @@ function depositReminder(d) {
 }
 
 // Overtime note. Skipped for per-unit services (aircon, sofa/mattress/carpet).
+// How the balance is paid: no cash (owner, Dec 5 2026).
+const REST_METHODS = 'GCash, Maya or bank transfer (no cash, please)';
+
 function overtimeLine(d) {
   if (/aircon|sofa|mattress|carpet|upholster/i.test(d.service || '')) return '';
   const h = Number(d.hours) || 0;
-  const inc = h ? `Your price includes about <strong>${h % 1 ? h.toFixed(1) : h} hour${h === 1 ? '' : 's'}</strong> of cleaning. ` : '';
-  return `${inc}If more time is needed, it's <strong>₱300 per hour per cleaner</strong>, and we'll always ask you first.`;
+  const inc = h ? `Your price includes up to <strong>${h % 1 ? h.toFixed(1) : h} hour${h === 1 ? '' : 's'}</strong> of cleaning, and most cleanings finish within that. ` : 'Most cleanings finish within the included time. ';
+  return `${inc}Only if your place needs extra time, it's <strong>₱300 for each extra hour, per cleaner</strong>, and we'll always ask you first.`;
 }
 
 function confirmed(d) {
@@ -107,8 +110,8 @@ function confirmed(d) {
     badge: 'Booking confirmed',
     title: `You're all set, ${first}!`,
     intro: `We received your ${rest ? 'deposit' : 'payment'}, so your cleaning is <strong>confirmed</strong>${d.ref ? `. Your booking reference is <strong style="white-space:nowrap;">${mail.esc(d.ref)}</strong>` : ''}.`,
-    body: mail.card([...qty(d), ['Price', peso(d.price)], ['Paid', peso(paid)], rest ? ['Rest, on the day', peso(rest)] : ['', ''], ['Payment', d.payment], ['Notes', customerNotes(d.notes)]]) +
-      (rest ? mail.section('Paying the rest', payBox(d, rest, `Please pay the rest, <strong>${mail.esc(peso(rest))}</strong>, on the day (before or after the cleaning)`)) : '') +
+    body: mail.card([...qty(d), d.cleaners ? ['Your cleaner' + (d.cleaners.includes(' & ') ? 's' : ''), d.cleaners] : ['', ''], ['Price', peso(d.price)], ['Paid', peso(paid)], rest ? ['Rest, on the day', peso(rest)] : ['', ''], ['Payment', d.payment], ['Notes', customerNotes(d.notes)]]) +
+      (rest ? mail.section('Paying the rest', payBox(d, rest, `Please pay the rest, <strong>${mail.esc(peso(rest))}</strong>, on the day (before or after the cleaning) by ${REST_METHODS}`)) : '') +
       (overtimeLine(d) ? mail.section('If more time is needed', P(overtimeLine(d))) : '') +
       (cal ? `<p style="margin:16px 0 0;">${mail.button(cal, 'Google Calendar')}&nbsp; ${mail.button(ics, 'Apple or Outlook calendar')}</p>` : '') +
       mail.section("What we'll clean", mail.list([
@@ -127,7 +130,7 @@ function confirmed(d) {
       (d.ref_code ? mail.section('Give ₱200, get ₱100', P(`Share your code <strong style="font-size:18px;letter-spacing:1px;">${mail.esc(d.ref_code)}</strong> with friends. They get ₱200 off their first cleaning, and you get ₱100 off your next cleaning after theirs is done. Every 10th cleaning is also ₱500 off.`)) : '') +
       mail.section('Happy with your clean?', P('A quick Google review helps other families in Makati and BGC find us. Thank you!') +
         `<p style="margin:10px 0 0;">${mail.button('https://g.page/r/CVupIA7gzCvJEBM/review', 'Leave us a Google review')}</p>`) +
-      mail.section('Need to change something?', P('Reply to this email, or text or call us at <a href="tel:+639923095621" style="color:#344B38;font-weight:bold;">+63 992 309 5621</a>.'))
+      mail.section('Need to change something?', P('Reply to this email, message us on <a href="viber://chat?number=%2B639923095621" style="color:#344B38;font-weight:bold;">Viber</a>, or text or call us at <a href="tel:+639923095621" style="color:#344B38;font-weight:bold;">+63 992 309 5621</a>.'))
   });
   return { subject: `Confirmed: your TidyHaus cleaning on ${d.date}`, html };
 }
@@ -146,7 +149,9 @@ function fromBooking(b) {
     start: b.scheduled_at, hours: b.scheduled_at && b.scheduled_end ? Math.round((Date.parse(b.scheduled_end) - Date.parse(b.scheduled_at)) / 1800000) / 2 : 0, address: b.address_line1, size, price: Number(b.price) || 0, amount_paid: Number(b.amount_paid) || 0,
     payment: m.payment || '', notes: b.customer_notes || '', ref: /^TH-[A-Z0-9]{6}$/.test(m.ref || '') ? m.ref : '',
     requested_at: m.deposit_requested_at || null,
-    ref_code: (b.customer && b.customer.metadata && b.customer.metadata.ref_code) || ''
+    ref_code: (b.customer && b.customer.metadata && b.customer.metadata.ref_code) || '',
+    // First names only, e.g. "Maribel & Belladona".
+    cleaners: [b.primary, b.second].filter((t) => t && t.name).map((t) => String(t.name).trim().split(/\s+/)[0]).join(' & ')
   };
 }
 
