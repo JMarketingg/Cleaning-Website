@@ -139,7 +139,7 @@ async function offerPick(phone) {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !p) return null;
   const qs = await crm(`quote_requests?select=id&phone=eq.${encodeURIComponent(p)}&order=created_at.desc&limit=5`);
   if (!qs.length) return null;
-  const offers = await crm(`request_offers?select=id,quote_request_id,windows,chosen,claims:request_offer_claims(technician_id,seat,tech:technicians(name))&status=eq.filled&quote_request_id=in.(${qs.map((q) => q.id).join(',')})&order=created_at.desc&limit=1`);
+  const offers = await crm(`request_offers?select=id,quote_request_id,windows,chosen,price,card,claims:request_offer_claims(technician_id,seat,tech:technicians(name))&status=eq.filled&quote_request_id=in.(${qs.map((q) => q.id).join(',')})&order=created_at.desc&limit=1`);
   const o = offers[0];
   if (!o || o.chosen == null) return null;
   const start = o.windows[o.chosen].start;
@@ -147,7 +147,9 @@ async function offerPick(phone) {
   const f = (opt) => new Date(start).toLocaleString('en-US', { timeZone: 'Asia/Manila', ...opt });
   return { offer_id: o.id, quote_request_id: o.quote_request_id, start, label: o.windows[o.chosen].label,
     date: f({ weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }), time: f({ hour: 'numeric', minute: '2-digit', hour12: true }),
-    cleaners: claims.map((c) => c.tech && c.tech.name).filter(Boolean), tech_ids: claims.map((c) => c.technician_id) };
+    cleaners: claims.map((c) => c.tech && c.tech.name).filter(Boolean), tech_ids: claims.map((c) => c.technician_id),
+    // Price the owner checked before offering (deep / move-out), with the transportation fee note the CRM job reads.
+    price: o.card && o.card.price_checked ? '₱' + Number(o.price).toLocaleString('en-PH') + (o.card.travel_fee ? ` (₱${Number(o.card.travel_fee).toLocaleString('en-PH')} transportation fee)` : '') : null };
 }
 
 const FIELDS = ['name', 'email', 'phone', 'service', 'size', 'date', 'time', 'address', 'price', 'payment', 'notes'];

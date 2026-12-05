@@ -55,6 +55,7 @@
           .then(function (r) {
             var p = r && r.pick; if (!p) return;
             form.elements.date.value = p.date; form.elements.time.value = p.time;
+            if (p.price) form.elements.price.value = p.price;
             btns.forEach(function (o) { var on = o.textContent === p.label; o.style.background = on ? '#26372D' : '#fff'; o.style.color = on ? '#fff' : '#26372D'; });
             var ok = document.createElement('p');
             ok.style.cssText = 'margin:10px 0 0;padding:8px 10px;border-radius:10px;background:#E3F1E4;color:#2F7D3A;font-weight:800;';
