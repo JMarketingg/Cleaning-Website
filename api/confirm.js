@@ -242,6 +242,10 @@ module.exports = async function handler(req, res) {
     const pick = await offerPick(d.phone).catch(() => null);
     const usePick = pick && Date.parse(pick.start) === Date.parse(startIso) ? pick : null;
     jobCreated = dup.length ? false : !!(await createCrmJob({ ...d, ref, pick: usePick }, quoteId));
+    // The owner picked a different time than the cleaners: they're no longer right for it, so close the offer.
+    if (pick && !usePick && jobCreated) {
+      await crm(`request_offers?id=eq.${pick.offer_id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'withdrawn', closed_at: new Date().toISOString() }) });
+    }
     if (usePick && jobCreated) {
       await crm(`request_offers?id=eq.${usePick.offer_id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'sent', sent_at: new Date().toISOString() }) });
     }
