@@ -15,13 +15,40 @@
       Object.keys(data).forEach(function (k) {
         if (form.elements[k] && data[k]) form.elements[k].value = data[k];
       });
-      // Request mode: the customer picked several times. Clear date/time so the owner types the ONE that was agreed.
+      // Request mode: the customer picked several times. Show each one as a button; tapping it fills date + start time.
       if (/one of the times/i.test(data.date || '') || /;/.test(data.time || '')) {
         form.elements.date.value = ''; form.elements.time.value = '';
-        var hint = document.createElement('p'); hint.className = 'bk-hint';
-        hint.style.cssText = 'background:#FFF4E8;border:1.5px solid #D9822B;border-radius:12px;padding:10px 12px;font-weight:700;';
-        hint.textContent = 'Customer\'s times: ' + (data.time || '') + '. Type the ONE time you agreed with them below (date like "Thu, Dec 10, 2026", time like "2:00 PM").';
-        form.elements.date.closest('label').before(hint);
+        var box = document.createElement('div'); box.className = 'bk-hint';
+        box.style.cssText = 'background:#FFF4E8;border:1.5px solid #D9822B;border-radius:12px;padding:10px 12px;font-weight:700;';
+        box.appendChild(document.createTextNode('Customer\'s times. Tap the one you\'re booking:'));
+        var wrap = document.createElement('div'); wrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;';
+        var now = new Date();
+        var btns = [];
+        String(data.time || '').split(';').map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (w) {
+          // e.g. "Tue, Dec 8, 11 AM-1 PM" -> date "Tue, Dec 8, 2026", time "11:00 AM"
+          var m = w.match(/^(\w{3}, \w{3} \d{1,2}), (\d{1,2})(?::(\d{2}))?\s*(AM|PM)?\s*-\s*\d{1,2}(?::\d{2})?\s*(AM|PM)/i);
+          if (!m) return;
+          var year = now.getFullYear();
+          var d = new Date(m[1].slice(5) + ' ' + year);
+          if (!isNaN(d) && d < new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7)) year++;
+          var date = m[1] + ', ' + year;
+          var time = m[2] + ':' + (m[3] || '00') + ' ' + (m[4] || m[5]).toUpperCase();
+          var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-ghost';
+          b.style.cssText = 'padding:8px 12px;font-size:15px;border:1.5px solid #26372D;border-radius:10px;background:#fff;color:#26372D;';
+          b.textContent = w;
+          b.addEventListener('click', function () {
+            form.elements.date.value = date; form.elements.time.value = time;
+            btns.forEach(function (o) { o.style.background = '#fff'; o.style.color = '#26372D'; });
+            b.style.background = '#26372D'; b.style.color = '#fff';
+          });
+          btns.push(b); wrap.appendChild(b);
+        });
+        if (!btns.length) wrap.appendChild(document.createTextNode(data.time || ''));
+        box.appendChild(wrap);
+        var tip = document.createElement('p'); tip.style.cssText = 'margin:8px 0 0;font-weight:400;font-size:14px;';
+        tip.textContent = 'It fills in the start of that window. You can still edit the time (e.g. 11:30 AM).';
+        box.appendChild(tip);
+        form.elements.date.closest('label').before(box);
       }
     }
   } catch (e) {
