@@ -631,12 +631,13 @@
   var COVERED_AREAS = [];
   function requestMode() { return COVERED_AREAS.indexOf(value('area')) === -1; }
   var WINDOWS = [{ s: 480, t: '8-10 AM' }, { s: 660, t: '11 AM-1 PM' }, { s: 840, t: '2-4 PM' }, { s: 1020, t: '5-8 PM' }];
-  var REQ_MIN = 3, REQ_MAX = 6, REQ_LEAD = 48 * 60, REQ_DAYS = 90;
+  // Owner, Dec 5 2026: customers can ask for tomorrow (was 48 hours). Not today; at least 12 hours from now.
+  var REQ_MIN = 3, REQ_MAX = 6, REQ_LEAD = 12 * 60, REQ_DAYS = 90;
   var picks = []; // { d: 'YYYY-MM-DD', w: index }
   var reqDay = '', reqMonth = null;
   function dayIndex(d) { return Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(nowManila.today + 'T00:00:00Z')) / 864e5); }
   function addDays(d, n) { var t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
-  function winOk(d, w) { var i = dayIndex(d); return i >= 0 && i <= REQ_DAYS && i * 1440 + WINDOWS[w].s >= nowManila.minutes + REQ_LEAD; }
+  function winOk(d, w) { var i = dayIndex(d); return i >= 1 && i <= REQ_DAYS && i * 1440 + WINDOWS[w].s >= nowManila.minutes + REQ_LEAD; }
   function dayOk(d) { for (var w = 0; w < WINDOWS.length; w++) if (winOk(d, w)) return true; return false; }
   function picked(d, w) { return picks.some(function (p) { return p.d === d && p.w === w; }); }
   function niceDay(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }); }
