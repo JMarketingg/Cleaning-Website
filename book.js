@@ -872,7 +872,7 @@
   function applyPromo() {
     var typed = promoInput.value.trim();
     var up = typed.toUpperCase();
-    if (typed && !PROMOS[up] && !promoChecked[up] && /^[A-Z]{1,8}[A-F0-9]{3}$/.test(up)) {
+    if (false) { // referral codes turned off (owner, Dec 6 2026)
       promoChecked[up] = true;
       promoMsg.textContent = 'Checking…';
       fetch('/api/availability?promo=' + encodeURIComponent(up)).then(function (r) { return r.json(); })
