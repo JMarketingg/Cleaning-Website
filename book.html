@@ -285,6 +285,16 @@
           </select>
         </label>
         <p class="bk-addon-desc" data-for="organize_hours" hidden>We sort and arrange things like closets, shelves or a cluttered room, and put items in clear spots. We never throw anything away without asking you.</p>
+        <label class="bk-field" style="margin-top:10px;"><b>Aircon cleaning: split type</b> <span class="bk-optional">&nbsp;· ₱1,500 per unit</span>
+          <select name="addon_ac_split"><option value="0">No, thanks</option><option value="1">1 unit (₱1,500)</option><option value="2">2 units (₱3,000)</option><option value="3">3 units (₱4,500)</option><option value="4">4 units (₱6,000)</option></select>
+        </label>
+        <label class="bk-field" style="margin-top:10px;"><b>Aircon cleaning: window type</b> <span class="bk-optional">&nbsp;· ₱800 per unit</span>
+          <select name="addon_ac_window"><option value="0">No, thanks</option><option value="1">1 unit (₱800)</option><option value="2">2 units (₱1,600)</option><option value="3">3 units (₱2,400)</option><option value="4">4 units (₱3,200)</option></select>
+        </label>
+        <p class="bk-addon-desc" data-for="addon_ac_split" hidden>We clean the filters, coils, blower and drain pan. Split type includes the outdoor unit if we can reach it safely from a balcony or service area floor. Inverter or over 1.5HP: +₱200 per unit, we'll confirm with you.</p>
+        <p class="bk-addon-desc" data-for="addon_ac_window" hidden>We take the unit apart, clean the filter, coils, blower and drain pan, then put it back.</p>
+        <label class="bk-option" style="margin-top:10px;"><input type="checkbox" name="addon" value="greasetrap" data-price="1200" data-label="Grease trap cleaning"><span><em class="bk-txt"><b>Grease trap cleaning</b> <small class="bk-optional">&nbsp;· ₱1,200 (home or condo)</small></em></span></label>
+        <p class="bk-addon-desc" data-for="greasetrap" hidden>We scoop out the grease and food waste, scrub the trap and baffles, and bag the waste for disposal.</p>
       </div>
       <div class="bk-field" id="bk-team" hidden></div>
       <label class="bk-option" style="margin:12px 0 16px;"><input type="checkbox" name="same_cleaner" data-label="Same cleaner as last time, if possible"><span><em class="bk-txt">I've booked with TidyHaus before. <b>Send the same cleaner</b> if possible.</em></span></label>
@@ -458,7 +468,7 @@
 
   })();
 </script>
-<script src="book.js?v=20261206b"></script>
+<script src="book.js?v=20261207a"></script>
 <script src="/track.js" defer></script>
 <script src="/site.js" defer></script>
 </body>
