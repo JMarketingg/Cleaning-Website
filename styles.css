@@ -1154,6 +1154,7 @@ html:not(.js) .checklist-panels { display: grid; gap: 24px; }
 .bk-req-win[aria-pressed="true"] { background: #26372D; border-color: #26372D; color: #fff; }
 .bk-req-win:disabled { opacity: .4; cursor: default; }
 .bk-req-count { font-weight: 800; margin: 12px 0 4px; }
+.bk-req-none { display: block; margin: 14px 0 4px; padding: 0; background: none; border: 0; color: inherit; font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
 .bk-req-picked { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.6; }
 
 .bk-field[hidden], .bk-addon-desc[hidden] { display: none !important; }

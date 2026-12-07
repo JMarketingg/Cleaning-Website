@@ -105,7 +105,7 @@
       if (c.s && !value('ac_outdoor')) return 'Tell us where the outdoor unit is.';
     },
     when: function () {
-      if (requestMode()) { var need = 3 - picks.length; return need > 0 ? 'Select ' + need + ' more time' + (need > 1 ? 's' : '') + ' to continue.' : ''; }
+      if (requestMode()) { var need = reqNeed(); if (need > 0 && !document.getElementById('bk-req-other').hidden) return 'Tell us what days and times work for you.'; return need > 0 ? 'Select ' + need + ' more time' + (need > 1 ? 's' : '') + ' to continue.' : ''; }
       var d = value('date');
       if (!d) return 'Pick a date.';
       if (d < form.elements.date.min) return 'We need at least 12 hours\' notice. Please pick a later date.';
@@ -642,17 +642,23 @@
   var COVERED_AREAS = [];
   function requestMode() { return COVERED_AREAS.indexOf(value('area')) === -1; }
   var WINDOWS = [{ s: 480, t: '8-10 AM' }, { s: 660, t: '11 AM-1 PM' }, { s: 840, t: '2-4 PM' }, { s: 1020, t: '5-8 PM' }];
-  // Owner, Dec 5 2026: customers can ask for tomorrow (was 48 hours). Not today; at least 12 hours from now.
-  var REQ_MIN = 3, REQ_MAX = 6, REQ_LEAD = 12 * 60, REQ_DAYS = 90;
+  // Owner, Dec 7 2026: same-day is back. A time window must start at least 3 hours from now (time for a cleaner to get ready and travel).
+  var REQ_MIN = 3, REQ_MAX = 6, REQ_LEAD = 3 * 60, REQ_DAYS = 90;
   var picks = []; // { d: 'YYYY-MM-DD', w: index }
   var reqDay = '', reqMonth = null;
   function dayIndex(d) { return Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(nowManila.today + 'T00:00:00Z')) / 864e5); }
   function addDays(d, n) { var t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
-  function winOk(d, w) { var i = dayIndex(d); return i >= 1 && i <= REQ_DAYS && i * 1440 + WINDOWS[w].s >= nowManila.minutes + REQ_LEAD; }
+  function winOk(d, w) { var i = dayIndex(d); return i >= 0 && i <= REQ_DAYS && i * 1440 + WINDOWS[w].s >= nowManila.minutes + REQ_LEAD; }
   function dayOk(d) { for (var w = 0; w < WINDOWS.length; w++) if (winOk(d, w)) return true; return false; }
   function picked(d, w) { return picks.some(function (p) { return p.d === d && p.w === w; }); }
   function niceDay(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }); }
+  function otherTimes() { var o = document.getElementById('bk-req-other-text'); return o && !o.closest('[hidden]') ? o.value.trim() : ''; }
+  function reqNeed() { return otherTimes().length >= 3 ? 0 : Math.max(0, REQ_MIN - picks.length); }
   function reqText() {
+    var o = otherTimes();
+    return [picksText(), o ? 'None of the listed times work. Customer says: ' + o : ''].filter(Boolean).join('; ');
+  }
+  function picksText() {
     return picks.slice().sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : a.w - b.w; })
       .map(function (p) { return niceDay(p.d) + ', ' + WINDOWS[p.w].t; }).join('; ');
   }
@@ -664,7 +670,7 @@
     var q = steps[current] && steps[current].querySelector('.bk-question'), h = steps[current] && steps[current].querySelector('.bk-hint');
     if (req) {
       if (q) q.textContent = 'When works for you?';
-      if (h) h.textContent = 'Select 3 to 6 times you\'d be available and we\'ll confirm one that works.';
+      if (h) h.textContent = 'Select 3 to 6 times you\'d be available and we\'ll confirm one that works. Same-day is OK with at least 3 hours\' notice.';
       if (!reqMonth) { var f = firstOkDay(); reqMonth = f.slice(0, 7); reqDay = reqDay || f; }
       renderReq();
     } else {
@@ -700,21 +706,30 @@
       wins.appendChild(x);
     });
     document.getElementById('bk-req-count').textContent = picks.length + ' of ' + REQ_MAX + ' selected';
-    document.getElementById('bk-req-picked').innerHTML = picks.length ? reqText().split('; ').map(function (t) { return '<li>' + t + '</li>'; }).join('') : '';
+    document.getElementById('bk-req-picked').innerHTML = picks.length ? picksText().split('; ').map(function (t) { return '<li>' + t + '</li>'; }).join('') : '';
     if (steps[current] && steps[current].dataset.key === 'when') {
-      var need = REQ_MIN - picks.length;
+      var need = reqNeed(), otherOpen = !document.getElementById('bk-req-other').hidden;
       nextBtn.disabled = need > 0;
+      if (otherOpen && need > 0) { nextBtn.textContent = 'Tell us what works to continue'; return; }
       nextBtn.textContent = need > 0 ? 'Select ' + need + ' more time' + (need > 1 ? 's' : '') + ' to continue' : NEXT_TEXT;
     }
   }
   (function () {
     var box = document.getElementById('bk-req'); if (!box) return;
+    box.addEventListener('input', function (e) { if (e.target.id === 'bk-req-other-text') { errorBox.textContent = ''; renderReq(); saveProgressSoon(); } });
     box.addEventListener('click', function (e) {
       var t = e.target;
       if (t.id === 'bk-req-prev' || t.id === 'bk-req-next') {
         var y = +reqMonth.slice(0, 4), m = +reqMonth.slice(5, 7) + (t.id === 'bk-req-next' ? 1 : -1);
         if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; }
         reqMonth = y + '-' + (m < 10 ? '0' : '') + m; renderReq(); return;
+      }
+      if (t.id === 'bk-req-none') {
+        var ob = document.getElementById('bk-req-other'); ob.hidden = !ob.hidden;
+        t.setAttribute('aria-expanded', ob.hidden ? 'false' : 'true');
+        if (!ob.hidden) document.getElementById('bk-req-other-text').focus();
+        if (window.thTrack) window.thTrack('quote_step', 'when_none_work');
+        renderReq(); return;
       }
       if (t.classList.contains('bk-req-day') && !t.disabled) { reqDay = t.dataset.d; renderReq(); return; }
       if (t.classList.contains('bk-req-win') && !t.disabled) {
