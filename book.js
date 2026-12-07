@@ -233,8 +233,10 @@
   };
   var DISCOUNTS = {};
 
-  // Travel fee by city (owner, Dec 4 2026). Makati and BGC: free. The cleaner keeps the whole fee.
+  // Travel fee by city (owner, Dec 4 2026). Makati: free. BGC: ₱100 (owner, Dec 7 2026). The cleaner keeps the whole fee.
+  var BGC_FEE = 100;
   function travelFee() {
+    if (value('area') === 'bgc') return BGC_FEE;
     if (value('area') !== 'other') return 0;
     var s = form.elements.area_city, o = s && s.options[s.selectedIndex];
     return o ? Number(o.getAttribute('data-fee')) || 0 : 0;
@@ -306,7 +308,7 @@
       perVisit = amount - discount.off;
       notes.push(discount.label + ', regular ' + peso(amount));
     }
-    // Outside Makati and BGC: a travel fee on every visit (not discounted).
+    // Outside Makati: a travel fee on every visit (not discounted).
     if (travelFee()) {
       perVisit += travelFee();
       notes.push(peso(travelFee()) + ' transportation fee');
