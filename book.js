@@ -105,7 +105,7 @@
       if (c.s && !value('ac_outdoor')) return 'Tell us where the outdoor unit is.';
     },
     when: function () {
-      if (requestMode()) { var need = reqNeed(); if (need > 0 && !document.getElementById('bk-req-other').hidden) return 'Tell us what days and times work for you.'; return need > 0 ? 'Select ' + need + ' more time' + (need > 1 ? 's' : '') + ' to continue.' : ''; }
+      if (requestMode()) { var need = reqNeed(); if (need > 0 && isOtherOpen()) return 'Tell us what days and times work for you.'; return need > 0 ? 'Select ' + need + ' more time' + (need > 1 ? 's' : '') + ' to continue.' : ''; }
       var d = value('date');
       if (!d) return 'Pick a date.';
       if (d < form.elements.date.min) return 'We need at least 12 hours\' notice. Please pick a later date.';
@@ -653,6 +653,7 @@
   function picked(d, w) { return picks.some(function (p) { return p.d === d && p.w === w; }); }
   function niceDay(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }); }
   function otherTimes() { var o = document.getElementById('bk-req-other-text'); return o && !o.closest('[hidden]') ? o.value.trim() : ''; }
+  function isOtherOpen() { var b = document.getElementById('bk-req-other'); return !!(b && !b.hidden); }
   function reqNeed() { return otherTimes().length >= 3 ? 0 : Math.max(0, REQ_MIN - picks.length); }
   function reqText() {
     var o = otherTimes();
@@ -708,7 +709,7 @@
     document.getElementById('bk-req-count').textContent = picks.length + ' of ' + REQ_MAX + ' selected';
     document.getElementById('bk-req-picked').innerHTML = picks.length ? picksText().split('; ').map(function (t) { return '<li>' + t + '</li>'; }).join('') : '';
     if (steps[current] && steps[current].dataset.key === 'when') {
-      var need = reqNeed(), otherOpen = !document.getElementById('bk-req-other').hidden;
+      var need = reqNeed(), otherOpen = isOtherOpen();
       nextBtn.disabled = need > 0;
       if (otherOpen && need > 0) { nextBtn.textContent = 'Tell us what works to continue'; return; }
       nextBtn.textContent = need > 0 ? 'Select ' + need + ' more time' + (need > 1 ? 's' : '') + ' to continue' : NEXT_TEXT;
