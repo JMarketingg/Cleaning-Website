@@ -130,6 +130,10 @@
       if (!value('building')) return 'Add your building and street.';
       if (photoBusy) return 'Wait a moment, your photos are still uploading.';
       // Deep cleaning only: ask for photos once; they can choose to send them later.
+      if (value('service') === 'postcon' && !photoCount && !photosLater) {
+        var pbox = document.getElementById('bk-photo-ask'); if (pbox) pbox.hidden = false;
+        return 'Post-construction: please add photos so we can confirm your price, or choose to send them later.';
+      }
       if (value('service') === 'deep' && !photoCount && !photosLater) {
         var box = document.getElementById('bk-photo-ask'); if (box) box.hidden = false;
         return 'Please add photos, or choose to send them later.';
@@ -210,10 +214,12 @@
   var PRICES = {
     standard: { studio: 1300, '1': 1500, '2': 1900, '3': 2500, '4+': 3100 },
     deep: { studio: 1900, '1': 2400, '2': 3000, '3': 3800, '4+': 4600 },
-    move: { studio: 2500, '1': 3000, '2': 3800, '3': 4800, '4+': 5800 }
+    move: { studio: 2500, '1': 3000, '2': 3800, '3': 4800, '4+': 5800 },
+    // Post-construction (owner, Dec 7 2026; market ₱60–75/sqm). Price includes 2 cleaners.
+    postcon: { studio: 3000, '1': 3500, '2': 4500, '3': 6000, '4+': 7500 }
   };
   // Party cleaning (before or after) is priced like a deep clean.
-  var PRICE_TABLE = { standard: 'standard', condo: 'standard', airbnb: 'standard', deep: 'deep', move: 'move', party: 'deep' };
+  var PRICE_TABLE = { standard: 'standard', condo: 'standard', airbnb: 'standard', deep: 'deep', move: 'move', party: 'deep', postcon: 'postcon' };
 
   // Added for each bathroom after the first.
   var EXTRA_BATHROOM = { '2': 300, '3+': 600 };
@@ -246,7 +252,7 @@
   // Organizing and decluttering is ₱300 per hour.
   var ORGANIZE_RATE = 300;
   function addonItems() {
-    var moving = value('service') === 'move';
+    var moving = value('service') === 'move' || value('service') === 'postcon';
     var items = Array.prototype.slice.call(form.querySelectorAll('input[name="addon"]:checked'))
       .filter(function (el) { return !(moving && el.value === 'cabinets'); })
       .map(function (el) { return { label: el.dataset.label, price: Number(el.dataset.price) || 300 }; });
@@ -364,7 +370,7 @@
     var box = document.getElementById('bk-addons');
     if (box) { box.hidden = value('place') === 'office' || isItems(); box.style.display = box.hidden ? 'none' : ''; }
     var cab = document.getElementById('bk-addon-cab');
-    if (cab) cab.hidden = value('service') === 'move';
+    if (cab) cab.hidden = value('service') === 'move' || value('service') === 'postcon';
   }
   form.addEventListener('change', syncAddons);
   function syncPackage() { var b = document.getElementById('bk-pkg'); if (b) b.hidden = true; } // prepaid package off for now
@@ -510,6 +516,7 @@
   });
   function syncPhotoHint() {
     var h = document.getElementById('bk-photo-hint'); if (!h) return;
+    if (value('service') === 'postcon') { h.textContent = 'Post-construction: add photos of every room (dust, paint, cement) so we can confirm your price before you pay.'; return; }
     var big = ['deep', 'move'].indexOf(value('service')) !== -1;
     h.textContent = big ? 'Recommended for deep cleaning: add a few photos of the kitchen, bathroom and living room so we can confirm your price.'
       : 'A few photos of the kitchen, bathroom and living room help us confirm your price, especially if your place hasn\'t been cleaned in a while.';
@@ -723,7 +730,8 @@
   // How long a clean takes for 1 cleaner, in hours. Rough industry figures; adjust as we learn.
   var HOURS = {
     standard: { studio: 2, '1': 2.5, '2': 3, '3': 4, '4+': 5 },
-    deep: { studio: 3, '1': 4, '2': 5, '3': 6, '4+': 8 }
+    deep: { studio: 3, '1': 4, '2': 5, '3': 6, '4+': 8 },
+    postcon: { studio: 5, '1': 6.5, '2': 8, '3': 10, '4+': 13.3 } // solo hours; 2 cleaners ≈ 3, 4, 5, 6, 8 hours
   };
   var EXTRA_BATHROOM_HOURS = { standard: 0.5, deep: 1 };
   var EXTRA_BATHROOMS = { '2': 1, '3+': 2 };
@@ -749,14 +757,16 @@
     if (isItems() || !value('service')) return null;
     var solo = soloMinutes();
     var small = value('place') === 'office' ? value('office_size') === 'small' : ['studio', '1'].indexOf(value('bedrooms')) !== -1;
-    var base = solo > 360 ? 2 : 1, max = small ? 2 : 3;
+    var post = value('service') === 'postcon';
+    var base = solo > 360 || post ? 2 : 1, max = small && !post ? 2 : 3;
     if (base > max) max = base;
     if (solo <= 150) max = base; // 2.5 hours or less: an extra cleaner barely saves time
     return { solo: solo, base: base, max: max };
   }
   function teamCount() { var t = teamInfo(); if (!t) return 1; var n = Number(value('team')) || t.base; return Math.min(Math.max(n, t.base), t.max); }
   // Every cleaner after the first is +₱300, even when the job size needs 2 (owner, Dec 4 2026).
-  function teamFee() { var t = teamInfo(); return t ? (teamCount() - 1) * TEAM_FEE : 0; }
+  // Post-construction price already includes 2 cleaners: only a 3rd is extra.
+  function teamFee() { var t = teamInfo(); return t ? Math.max(teamCount() - (value('service') === 'postcon' ? 2 : 1), 0) * TEAM_FEE : 0; }
   function teamMinutes(n) { var t = teamInfo(); if (!t) return 0; return Math.max(90, Math.ceil(t.solo * TEAM_FACTOR[n] / 30) * 30); }
   function teamText() {
     var t = teamInfo(); if (!t) return ''; var n = teamCount();
@@ -767,10 +777,10 @@
     var box = document.getElementById('bk-team'); if (!box) return;
     var t = teamInfo(); if (!t || t.max === t.base && t.base === 1) { box.hidden = true; box.innerHTML = ''; return; }
     var cur = teamCount(), html = '<span>How many cleaners?</span>' +
-      (t.base === 2 ? '<p class="bk-hint" style="margin:4px 0 0;">This is a bigger job, so it needs at least 2 cleaners (+₱300 for the 2nd cleaner).</p>' : '') +
+      (value('service') === 'postcon' ? '<p class="bk-hint" style="margin:4px 0 0;">Post-construction always has at least 2 cleaners, already included in the price.</p>' : t.base === 2 ? '<p class="bk-hint" style="margin:4px 0 0;">This is a bigger job, so it needs at least 2 cleaners (+₱300 for the 2nd cleaner).</p>' : '') +
       '<div class="bk-options" style="margin-top:8px;">';
     for (var n = t.base; n <= t.max; n++) {
-      var fee = (n - 1) * TEAM_FEE;
+      var fee = Math.max(n - (value('service') === 'postcon' ? 2 : 1), 0) * TEAM_FEE;
       html += '<label class="bk-option"><input type="radio" name="team" value="' + n + '"' + (n === cur ? ' checked' : '') + ' data-label="' + n + ' cleaner' + (n > 1 ? 's' : '') + '"><span><em class="bk-txt"><b>' + n + ' cleaner' + (n > 1 ? 's' : '') + '</b> <small class="bk-optional">&nbsp;· about ' + hoursText(teamMinutes(n)) + ' · ' + (fee ? '+' + peso(fee) + (n === t.base ? ', needed for this size' : n === t.max ? ', fastest' : ', finish faster') : 'included') + '</small></em></span></label>';
     }
     html += '</div><p class="bk-hint" style="margin-top:6px;">Need 4 or more cleaners? <a href="https://m.me/61595598907795" target="_blank" rel="noopener">Message us</a> for a custom quote.</p>';
@@ -789,7 +799,7 @@
     if (value('place') === 'office') return (OFFICE_HOURS[value('office_size')] || 4) * 60;
     // Move-in/out takes about as long as a deep clean.
     var kind = PRICE_TABLE[value('service')] === 'standard' ? 'standard' : 'deep';
-    var h = HOURS[kind][value('bedrooms')] || 3;
+    var h = (value('service') === 'postcon' ? HOURS.postcon : HOURS[kind])[value('bedrooms')] || 3;
     h += (EXTRA_BATHROOMS[value('bathrooms')] || 0) * EXTRA_BATHROOM_HOURS[kind];
     h += Number(value('organize_hours')) || 0; // organizing time is on top of the cleaning
     h += (Number(value('curtain_windows')) || 0) * 0.25; // about 15 minutes per window of curtains
