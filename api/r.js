@@ -48,14 +48,20 @@ module.exports = async function handler(req, res) {
 
   // GET: save the click, then show the rating page.
   let first = 'there';
+  let photos = [];
   if (ok(token) && process.env.SUPABASE_URL) {
     try {
       const now = new Date().toISOString();
       const col = ch === 'sms' ? 'review_sms_clicked_at' : ch === 'email' ? 'review_email_clicked_at' : null;
       const writes = [crm(`bookings?review_token=eq.${token}&review_clicked_at=is.null`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ review_clicked_at: now, review_click_channel: ch }) })];
       if (col) writes.push(crm(`bookings?review_token=eq.${token}&${col}=is.null`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ [col]: now }) }));
-      const job = findJob(token).then((b) => { if (b && b.customer && b.customer.name) first = b.customer.name.split(' ')[0]; }).catch(() => {});
-      await Promise.race([Promise.all([...writes, job]), new Promise((r) => setTimeout(r, 1500))]);
+      const job = findJob(token).then(async (b) => {
+        if (b && b.customer && b.customer.name) first = b.customer.name.split(' ')[0];
+        // After photos from this customer's own cleaning, so they can add them to their Google review (owner, Dec 8 2026).
+        if (b) photos = ((await crm(`booking_photos?select=url,is_video,caption&booking_id=eq.${b.id}&order=created_at.asc&limit=40`)) || [])
+          .filter((p) => p && p.url && !p.is_video && /after/i.test(p.caption || '')).slice(0, 6).map((p) => p.url);
+      }).catch(() => {});
+      await Promise.race([Promise.all([...writes, job]), new Promise((r) => setTimeout(r, 2500))]);
     } catch (e) { console.error('[r]', e.message); }
   }
   res.setHeader('Cache-Control', 'no-store');
@@ -71,10 +77,11 @@ module.exports = async function handler(req, res) {
 label{display:block;text-align:left;font-weight:800;font-size:14px;margin:12px 0 4px}textarea{width:100%;border:1px solid #E6E3D5;border-radius:14px;padding:10px;font:inherit;min-height:80px}
 .yn{display:flex;gap:8px}.yn button{flex:1;border:1px solid #E6E3D5;background:#fff;border-radius:12px;padding:10px;font:800 15px Nunito,sans-serif;cursor:pointer}.yn button.on{background:#344B38;color:#fff;border-color:#344B38}
 .hint{font-size:12px;color:#6E7D70;text-align:left;margin-top:4px}.chk{display:flex;gap:8px;align-items:center;text-align:left;font-weight:700;font-size:14px;margin-top:12px}
-.alert{background:#FDECEC;color:#8B1E1E;border-radius:14px;padding:10px;font-weight:800;margin-top:10px}[hidden]{display:none!important}</style></head><body><div class="w">
+.alert{background:#FDECEC;color:#8B1E1E;border-radius:14px;padding:10px;font-weight:800;margin-top:10px}.pg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pg img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px}.ph{margin:6px 0 4px}[hidden]{display:none!important}</style></head><body><div class="w">
 <div class="c" id="s1"><div class="logo">🏠 TidyHaus</div><h1>How was your cleaning, ${esc(first)}?</h1><p>Tap a star.</p>
 <div class="st" id="stars">${[1,2,3,4,5].map((n)=>`<button data-n="${n}" aria-label="${n} star${n>1?'s':''}">★</button>`).join('')}</div></div>
 <div class="c" id="s5" hidden><div class="logo">🏠 TidyHaus</div><h1>Thank you so much! 💚</h1><p>Would you share it on Google? It takes a minute and really helps a small business like ours.</p>
+${photos.length ? `<div class="ph"><p style="margin:4px 0 8px;font-weight:800;color:#26372D">Your after photos 📸</p><div class="pg">${photos.map((u) => `<img src="${esc(u)}" alt="After photo" loading="lazy">`).join('')}</div><button class="b g" id="savePh" type="button">Save these photos</button><p class="hint" style="text-align:center">Save them, then add them to your Google review.</p></div>` : ''}
 <a class="b p" href="${GOOGLE}">Post on Google</a><button class="b t" onclick="done()">Maybe later</button></div>
 <div class="c" id="s2" hidden><div class="logo">🏠 TidyHaus</div><h1>Sorry we missed the mark</h1><p>Would you like to tell us what happened? We read every one, and we'll make it right.</p>
 <button class="b p" onclick="show('s3')">Submit a complaint</button><button class="b t" onclick="done()">No thanks</button></div>
@@ -93,6 +100,14 @@ var T=${JSON.stringify(token)}, em=false;
 function post(d){ return fetch('/api/r?t='+encodeURIComponent(T),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(d)}).catch(function(){}); }
 function show(id){ ['s1','s2','s3','s4','s5','s6'].forEach(function(x){ document.getElementById(x).hidden=x!==id; }); window.scrollTo(0,0); }
 function done(){ show('s6'); }
+var PH=${JSON.stringify(photos).replace(/</g,'\\u003c')};
+(function(){var btn=document.getElementById('savePh');if(!btn)return;btn.onclick=function(){
+  btn.disabled=true;btn.textContent='Preparing…';
+  Promise.all(PH.map(function(u,i){return fetch(u).then(function(r){return r.blob();}).then(function(bl){return new File([bl],'tidyhaus-after-'+(i+1)+'.jpg',{type:bl.type||'image/jpeg'});});})).then(function(files){
+    if(navigator.canShare&&navigator.canShare({files:files})){return navigator.share({files:files}).catch(function(){});}
+    files.forEach(function(f){var a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();});
+  }).catch(function(){PH.forEach(function(u){window.open(u,'_blank');});}).then(function(){btn.disabled=false;btn.textContent='Save these photos';});
+};})();
 document.querySelectorAll('#stars button').forEach(function(b){ b.onclick=function(){ var n=+b.dataset.n;
   document.querySelectorAll('#stars button').forEach(function(x){ x.classList.toggle('on',+x.dataset.n<=n); });
   post({action:'rate',rating:n}); setTimeout(function(){ show(n===5?'s5':'s2'); },350); }; });
