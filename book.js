@@ -62,6 +62,8 @@
     ch_dining: ['dining chair', 500], ch_office: ['office chair', 600], ch_accent: ['accent chair', 850], ch_recliner: ['reclining chair', 1200],
     mt_single: ['single mattress', 1000], mt_double: ['double mattress', 1800], mt_queen: ['queen mattress', 2400], mt_king: ['king mattress', 3000],
     cp_small: ['small carpet', 1000], cp_medium: ['medium carpet', 1800], cp_large: ['large carpet', 2800], pet_bed: ['pet bed', 600] };
+  var AO_SOFA = { sf_2: 1, sf_3: 1, sf_4: 1, mt_single: 1, mt_double: 1, mt_queen: 1, mt_king: 1 };
+  function aoSofaTotal() { var t = 0; Object.keys(AO_SOFA).forEach(function (k) { t += (Number(value('ao_' + k)) || 0) * SOFA[k][1]; }); return t; }
   var SOFA_MIN = 2000, FLOOR_CARPET_SQFT = 40;
   function sofaSqft() { return Math.max(0, Math.min(5000, Math.round(Number(value('cp_floor_sqft')) || 0))); }
   function sofaSubtotal() {
@@ -267,6 +269,8 @@
     var acs = Number(value('addon_ac_split')) || 0, acw = Number(value('addon_ac_window')) || 0;
     if (acs) items.push({ label: 'Aircon cleaning, split type (' + acs + (acs === 1 ? ' unit' : ' units') + ')', price: acs * 1500 });
     if (acw) items.push({ label: 'Aircon cleaning, window type (' + acw + (acw === 1 ? ' unit' : ' units') + ')', price: acw * 800 });
+    // Sofa and mattress as add-ons to a cleaning (owner, Dec 8 2026): same per-item prices, no ₱2,000 minimum.
+    Object.keys(AO_SOFA).forEach(function (k) { var n = Number(value('ao_' + k)) || 0; if (n) items.push({ label: SOFA[k][0].charAt(0).toUpperCase() + SOFA[k][0].slice(1) + ' cleaning' + (n > 1 ? ' x' + n : ''), price: n * SOFA[k][1] }); });
     return items;
   }
   function addons() { return addonItems().map(function (a) { return a.label; }); }
@@ -292,6 +296,7 @@
       // Office prices (owner, Nov 24 2026): small ₱1,500, medium ₱2,500, large ₱3,800.
       amount = OFFICE_PRICES[value('office_size')];
       if (!amount) return '';
+      amount += addonTotal(); // add-ons work for offices too (owner, Dec 8 2026)
     } else {
       var table = PRICES[PRICE_TABLE[value('service')]];
       if (!table) return '';
@@ -370,7 +375,7 @@
   // Add-ons are for homes; inside cabinets is already part of move-in/out.
   function syncAddons() {
     var box = document.getElementById('bk-addons');
-    if (box) { box.hidden = value('place') === 'office' || isItems(); box.style.display = box.hidden ? 'none' : ''; }
+    if (box) { box.hidden = isItems(); box.style.display = box.hidden ? 'none' : ''; }
     var cab = document.getElementById('bk-addon-cab');
     if (cab) cab.hidden = value('service') === 'move' || value('service') === 'postcon';
   }
@@ -805,7 +810,7 @@
     box.innerHTML = html; box.hidden = false;
   }
   form.addEventListener('change', function (e) {
-    if (['service', 'place', 'bedrooms', 'bathrooms', 'office_size', 'organize_hours', 'curtain_windows', 'addon_ac_split', 'addon_ac_window', 'addon'].indexOf(e.target.name) !== -1) renderTeam();
+    if (['service', 'place', 'bedrooms', 'bathrooms', 'office_size', 'organize_hours', 'curtain_windows', 'addon_ac_split', 'addon_ac_window', 'addon', 'ao_sf_2', 'ao_sf_3', 'ao_sf_4', 'ao_mt_single', 'ao_mt_double', 'ao_mt_queen', 'ao_mt_king'].indexOf(e.target.name) !== -1) renderTeam();
     if (e.target.name === 'team') { renderTeam(); if (typeof buildSummary === 'function') try { buildSummary(); } catch (_) {} }
   });
 
@@ -814,16 +819,21 @@
     if (isAircon()) { var c = acCounts(); return Math.max(60, Math.ceil((c.s * 60 + c.w * 45) / 30) * 30); }
     if (isSofa()) return Math.min(480, Math.max(120, Math.ceil(sofaSubtotal() / 1000) * 60));
     if (isGrease()) return value('gt_type') === 'commercial' ? 180 : 90;
-    if (value('place') === 'office') return (OFFICE_HOURS[value('office_size')] || 4) * 60;
+    if (value('place') === 'office') return ((OFFICE_HOURS[value('office_size')] || 4) + addonHours()) * 60;
     // Move-in/out takes about as long as a deep clean.
     var kind = PRICE_TABLE[value('service')] === 'standard' ? 'standard' : 'deep';
     var h = (value('service') === 'postcon' ? HOURS.postcon : HOURS[kind])[value('bedrooms')] || 3;
     h += (EXTRA_BATHROOMS[value('bathrooms')] || 0) * EXTRA_BATHROOM_HOURS[kind];
-    h += Number(value('organize_hours')) || 0; // organizing time is on top of the cleaning
+    return (h + addonHours()) * 60;
+  }
+  // Extra time for add-ons (homes and offices).
+  function addonHours() {
+    var h = Number(value('organize_hours')) || 0; // organizing time is on top of the cleaning
     h += (Number(value('curtain_windows')) || 0) * 0.25; // about 15 minutes per window of curtains
     h += (Number(value('addon_ac_split')) || 0) + (Number(value('addon_ac_window')) || 0) * 0.75; // aircon add-on: 1 hr split, 45 min window
     if (form.querySelector('input[name="addon"][value="greasetrap"]:checked')) h += 1.5; // grease trap add-on
-    return h * 60;
+    h += Math.ceil(aoSofaTotal() / 1000); // sofa/mattress add-on: about 1 hour per ₱1,000
+    return h;
   }
   function clock(m) {
     var h = Math.floor(m / 60), min = m % 60;
@@ -882,7 +892,7 @@
   }
   // The length of the clean depends on earlier answers, so redraw when they change.
   form.addEventListener('change', function (e) {
-    if (['service', 'place', 'bedrooms', 'bathrooms', 'office_size', 'organize_hours', 'curtain_windows', 'addon_ac_split', 'addon_ac_window', 'addon', 'ac_window', 'ac_split', 'ac_big'].indexOf(e.target.name) !== -1) renderTimes();
+    if (['service', 'place', 'bedrooms', 'bathrooms', 'office_size', 'organize_hours', 'curtain_windows', 'addon_ac_split', 'addon_ac_window', 'addon', 'ao_sf_2', 'ao_sf_3', 'ao_sf_4', 'ao_mt_single', 'ao_mt_double', 'ao_mt_queen', 'ao_mt_king', 'ac_window', 'ac_split', 'ac_big'].indexOf(e.target.name) !== -1) renderTimes();
   });
   form.elements.date.addEventListener('change', checkAvailability);
   form.addEventListener('change', function (e) { if (e.target.name === 'service' && value('date')) checkAvailability(); });
