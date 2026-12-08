@@ -63,7 +63,7 @@
     mt_single: ['single mattress', 1000], mt_double: ['double mattress', 1800], mt_queen: ['queen mattress', 2400], mt_king: ['king mattress', 3000],
     cp_small: ['small carpet', 1000], cp_medium: ['medium carpet', 1800], cp_large: ['large carpet', 2800], pet_bed: ['pet bed', 600] };
   var AO_SOFA = { sf_2: 1, sf_3: 1, sf_4: 1, mt_single: 1, mt_double: 1, mt_queen: 1, mt_king: 1 };
-  function aoSofaTotal() { var t = 0; Object.keys(AO_SOFA).forEach(function (k) { t += (Number(value('ao_' + k)) || 0) * SOFA[k][1]; }); return t; }
+  function aoSofaTotal() { var t = 0; Object.keys(AO_SOFA).forEach(function (k) { t += Math.max(0, Math.floor(Number(value('ao_' + k)) || 0)) * SOFA[k][1]; }); return t; }
   var SOFA_MIN = 2000, FLOOR_CARPET_SQFT = 40;
   function sofaSqft() { return Math.max(0, Math.min(5000, Math.round(Number(value('cp_floor_sqft')) || 0))); }
   function sofaSubtotal() {
@@ -270,7 +270,7 @@
     if (acs) items.push({ label: 'Aircon cleaning, split type (' + acs + (acs === 1 ? ' unit' : ' units') + ')', price: acs * 1500 });
     if (acw) items.push({ label: 'Aircon cleaning, window type (' + acw + (acw === 1 ? ' unit' : ' units') + ')', price: acw * 800 });
     // Sofa and mattress as add-ons to a cleaning (owner, Dec 8 2026): same per-item prices, no ₱2,000 minimum.
-    Object.keys(AO_SOFA).forEach(function (k) { var n = Number(value('ao_' + k)) || 0; if (n) items.push({ label: SOFA[k][0].charAt(0).toUpperCase() + SOFA[k][0].slice(1) + ' cleaning' + (n > 1 ? ' x' + n : ''), price: n * SOFA[k][1] }); });
+    Object.keys(AO_SOFA).forEach(function (k) { var n = Math.max(0, Math.floor(Number(value('ao_' + k)) || 0)); if (n) items.push({ label: SOFA[k][0].charAt(0).toUpperCase() + SOFA[k][0].slice(1) + ' cleaning' + (n > 1 ? ' x' + n : ''), price: n * SOFA[k][1] }); });
     return items;
   }
   function addons() { return addonItems().map(function (a) { return a.label; }); }
