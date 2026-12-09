@@ -226,14 +226,12 @@
   // Added for each bathroom after the first.
   var EXTRA_BATHROOM = { '2': 300, '3+': 600 };
 
-  // Discount per visit for regular cleaning.
-  // Regular-cleaning discounts and the prepaid package are turned off for now (owner, Dec 1 2026).
-  // Saved for later: weekly ₱100 off, every 2 weeks ₱50 off, prepaid 4 visits 5% off.
-  var SAVED_DISCOUNTS = {
-    weekly: { off: 100, label: '₱100 weekly discount' },
-    biweekly: { off: 50, label: '₱50 every-2-weeks discount' }
+  // Discount per visit for regular cleaning: a percent (owner, Dec 9 2026). Not on the travel fee.
+  // Prepaid package stays off (owner, Dec 1 2026).
+  var DISCOUNTS = {
+    weekly: { pct: 10, label: '10% weekly discount' },
+    biweekly: { pct: 5, label: '5% every-2-weeks discount' }
   };
-  var DISCOUNTS = {};
 
   // Travel fee by city (owner, Dec 4 2026). Makati: free. BGC: ₱100 (owner, Dec 7 2026). The cleaner keeps the whole fee.
   var BGC_FEE = 100;
@@ -310,7 +308,7 @@
     var perVisit = amount;
     var discount = DISCOUNTS[value('frequency')];
     if (discount) {
-      perVisit = amount - discount.off;
+      perVisit = amount - Math.round(amount * discount.pct / 100);
       notes.push(discount.label + ', regular ' + peso(amount));
     }
     // Outside Makati: a travel fee on every visit (not discounted).
