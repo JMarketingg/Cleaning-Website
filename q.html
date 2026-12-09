@@ -39,7 +39,7 @@
 .ql .small{font-size:13px;color:var(--muted);line-height:1.5}
 .ql .qrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:10px}
 .ql .qrs figure{margin:0;text-align:center}
-.ql .qrs img{width:100%;max-width:220px;border-radius:10px;border:1px solid var(--beige);background:#fff}
+.ql .qrs img{width:100%;max-width:260px;border-radius:10px;border:1px solid var(--beige);background:#fff}
 .ql .qrs figcaption{font-weight:700;margin-top:4px}
 .ql .big{font-size:30px;font-weight:800;color:var(--forest);margin:4px 0}
 .ql .ok{background:#E8F1E4;border-radius:10px;padding:10px 12px;font-weight:600}
@@ -76,9 +76,17 @@
       '<p class="sub">Your cleaning on <b>' + esc(when) + '</b> is saved. To reserve your date, please pay the ' + (p.full ? 'full amount' : 'deposit') + ' within 24 hours.</p>' +
       '<div class="card"><h2>' + (p.full ? 'Amount to pay' : '25% deposit') + '</h2><div class="big">' + peso(p.deposit) + '</div>' +
       (p.rest > 0 ? '<p class="small">The rest, ' + peso(p.rest) + ', is paid on the day, before or after the cleaning.</p>' : '') +
-      (p.qr && p.qr.length ? '<p class="small">Scan one of these with your GCash, Maya or banking app:</p><div class="qrs">' + p.qr.map(function (q) { return '<figure><a href="' + esc(q.url) + '" target="_blank" rel="noopener"><img src="' + esc(q.url) + '" alt="' + esc(q.label) + ' QR"></a><figcaption>' + esc(q.label) + '</figcaption></figure>'; }).join('') + '</div>' : '') +
+      (p.qr && p.qr.length ? '<label>How would you like to pay?</label><div class="times" id="pm">' + p.qr.map(function (q, i) { return '<button type="button" data-i="' + i + '">' + esc(q.label) + '</button>'; }).join('') + '</div><div id="pq"></div>' : '') +
       '<p class="small" style="margin-top:12px">Once we see your payment, we\'ll message you to confirm. Free to cancel or move your date 24 hours before. Less than 24 hours: the deposit is not refunded. <a href="/terms-of-service" target="_blank">Cancellation policy</a></p></div>') +
       lines(v);
+    var pm = document.getElementById('pm');
+    if (pm) pm.onclick = function (ev) {
+      var b = ev.target.closest('button'); if (!b) return;
+      [].forEach.call(pm.querySelectorAll('button'), function (x) { x.classList.remove('on'); }); b.classList.add('on');
+      var q = p.qr[Number(b.dataset.i)];
+      document.getElementById('pq').innerHTML = '<div class="qrs" style="grid-template-columns:1fr"><figure><img src="' + esc(q.url) + '" alt="' + esc(q.label) + ' QR"><figcaption>Scan with your ' + esc(q.label) + ' app and pay ' + peso(p.deposit) + '</figcaption></figure></div>';
+      fetch(API + 'quote_link_pay', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: t, method: q.label }) }).catch(function () {});
+    };
   }
   function form(v) {
     var slot = '';
