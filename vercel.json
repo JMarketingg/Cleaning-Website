@@ -11,6 +11,10 @@
   ],
   "rewrites": [
     {
+      "source": "/q/:t",
+      "destination": "/q"
+    },
+    {
       "source": "/r/:t",
       "destination": "/api/r?t=:t"
     },
