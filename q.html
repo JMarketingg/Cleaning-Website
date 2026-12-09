@@ -18,6 +18,14 @@
 .ql .tot{font-weight:800;font-size:18px;border-top:2px solid var(--evergreen);border-bottom:0;margin-top:4px;padding-top:10px}
 .ql label{display:block;font-weight:700;font-size:14px;margin:12px 0 6px;color:var(--evergreen)}
 .ql input,.ql textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px 12px;border:1px solid #cfd3c8;border-radius:10px;background:#fff;color:var(--evergreen)}
+.ql .days{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(max-width:420px){.ql .days{grid-template-columns:repeat(3,1fr)}}
+.ql .days button{font:inherit;padding:8px 4px;border:1px solid #cfd3c8;border-radius:10px;background:#fff;color:var(--evergreen);cursor:pointer;line-height:1.2}
+.ql .days button b{display:block;font-size:18px}
+.ql .days button span{font-size:12px;color:var(--muted)}
+.ql .days button.on{background:var(--forest);border-color:var(--forest);color:#fff}
+.ql .days button.on span{color:#E6E3D5}
+.ql .more{background:none;border:0;color:var(--forest);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;margin-top:8px;padding:0}
 .ql .times{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ql .times button{font:inherit;font-size:15px;padding:12px 8px;border:1px solid #cfd3c8;border-radius:10px;background:#fff;color:var(--evergreen);cursor:pointer}
 .ql .times button.on{background:var(--forest);color:#fff;border-color:var(--forest);font-weight:700}
@@ -72,12 +80,30 @@
     var slot = '';
     app.innerHTML = '<h1>Hi' + (v.first_name ? ' ' + esc(v.first_name) : '') + '! 👋</h1><p class="sub">Here\'s your TidyHaus price. Pick a date and time below to book.</p>' + lines(v) +
       '<div class="card"><h2>When and where</h2>' +
-      '<label for="qd">Date</label><input type="date" id="qd" min="' + esc(v.min_date) + '">' +
+      '<label>Date</label><div class="days" id="qdays"></div><button type="button" class="more" id="qmore">Show more dates</button><input type="hidden" id="qd">' +
       '<label>Start time</label><div class="times">' + v.times.map(function (x) { return '<button type="button" data-k="' + esc(x.key) + '">' + esc(x.label) + '</button>'; }).join('') + '</div>' +
       '<label for="qa">Unit, building and street' + (v.city ? ' (' + esc(v.city) + ')' : '') + '</label><input type="text" id="qa" autocomplete="street-address" value="' + esc(v.address) + '" placeholder="Unit 12B, Tower 1, Sample Residences, Ayala Ave">' +
       '<label for="qn">Anything we should know? (optional)</label><textarea id="qn" rows="2" placeholder="Parking, pets, building rules…"></textarea>' +
       '<p class="small" style="margin-top:14px">To reserve your date, a 25% deposit (' + peso(v.deposit_preview) + ') is paid by GCash, Maya or bank transfer. You\'ll see the QR after you book. Booking for tomorrow? The full amount is paid.</p>' +
       '<button class="go" id="qgo">Book my cleaning</button><div class="err" id="qe"></div></div>';
+    // Date buttons: 2 weeks from tomorrow, "Show more" adds 2 more weeks (up to 8).
+    var shown = 0, start = new Date(v.min_date + 'T12:00:00Z');
+    function addDays(n) {
+      var box = document.getElementById('qdays'), h = '';
+      for (var i = shown; i < shown + n; i++) {
+        var d = new Date(start.getTime() + i * 864e5), iso = d.toISOString().slice(0, 10);
+        h += '<button type="button" data-d="' + iso + '"><span>' + d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }) + '</span><b>' + d.getUTCDate() + '</b><span>' + d.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }) + '</span></button>';
+      }
+      box.insertAdjacentHTML('beforeend', h); shown += n;
+      if (shown >= 56) document.getElementById('qmore').hidden = true;
+    }
+    addDays(14);
+    document.getElementById('qmore').onclick = function () { addDays(14); };
+    document.getElementById('qdays').onclick = function (ev) {
+      var b = ev.target.closest('button'); if (!b) return;
+      [].forEach.call(this.querySelectorAll('button'), function (x) { x.classList.remove('on'); }); b.classList.add('on');
+      document.getElementById('qd').value = b.dataset.d;
+    };
     [].forEach.call(app.querySelectorAll('.times button'), function (b) {
       b.onclick = function () { [].forEach.call(app.querySelectorAll('.times button'), function (x) { x.classList.remove('on'); }); b.classList.add('on'); slot = b.dataset.k; };
     });
