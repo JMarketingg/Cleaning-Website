@@ -278,7 +278,9 @@
   // Promo codes: amount off the first visit only.
   // FIRSTCLEAN ends Dec 15, 2026, 11:59 PM Manila (owner, Dec 1).
   var PROMO_END = { FIRSTCLEAN: Date.parse('2026-12-15T23:59:59+08:00') };
-  var PROMOS = { FIRSTCLEAN: { off: 200, label: 'FIRSTCLEAN: ₱200 off your first cleaning (until Dec 15)' } };
+  // WELCOME10 (owner, Dec 9 2026): 10% off the first cleaning, not the transportation fee. Only shared in the 10-day email for now.
+  var PROMOS = { FIRSTCLEAN: { off: 200, label: 'FIRSTCLEAN: ₱200 off your first cleaning (until Dec 15)' },
+    WELCOME10: { pct: 10, label: 'WELCOME10: 10% off your first cleaning' } };
   function promoEnded(code) { return PROMO_END[code] && Date.now() > PROMO_END[code]; }
   function promo() {
     var code = (form.elements.promo && form.elements.promo.value || '').trim().toUpperCase();
@@ -319,7 +321,7 @@
     var p = promo();
     if (!p) return peso(perVisit) + (notes.length ? ' (' + notes.join('; ') + ')' : '');
     notes.unshift(p.label + ', then ' + peso(perVisit) + ' per visit');
-    var off = p.pct ? Math.round(perVisit * p.pct / 100) : p.off;
+    var off = p.pct ? Math.round((perVisit - (travelFee() || 0)) * p.pct / 100) : p.off;
     return peso(Math.max(0, perVisit - off)) + ' (' + notes.join('; ') + ')';
   }
   function peso(n) { return '₱' + n.toLocaleString('en-PH'); }
