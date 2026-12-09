@@ -74,7 +74,7 @@
     var p = v.pay || {};
     var when = p.when ? new Date(p.when).toLocaleString('en-PH', { timeZone: 'Asia/Manila', weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
     var canChange = !p.paid && !p.says_paid;
-    app.innerHTML = (canChange ? '<button type="button" class="more" id="qchg" style="margin:0 0 6px">← Change date or time</button>' : '') +
+    app.innerHTML = (canChange ? '<button type="button" class="more" id="qchg" style="margin:0 0 6px">← Back</button>' : '') +
       '<h1>Thank you' + (v.first_name ? ', ' + esc(v.first_name) : '') + '!</h1>' +
       (!p.paid && p.says_paid ? '<p class="ok">🙌 Thank you! We got your note that you paid for your cleaning on <b>' + esc(when) + '</b>. We\'ll message you to confirm once we see it, usually within a few hours.</p>' : '') +
       (p.says_paid && !p.paid ? '' : p.paid ? '<p class="ok">✅ Your deposit is received. Your cleaning on ' + esc(when) + ' is confirmed.</p>' :
@@ -85,12 +85,12 @@
       '<p class="small" style="margin-top:12px">Once we see your payment, we\'ll message you to confirm. Free to cancel or move your date 24 hours before. Less than 24 hours: the deposit is not refunded. <a href="/terms-of-service" target="_blank">Cancellation policy</a></p></div>') +
       lines(v);
     var chg = document.getElementById('qchg');
+    // Back: show the form right away; the old booking is removed in the background (Book waits for it).
     if (chg) chg.onclick = function () {
-      chg.disabled = true; chg.textContent = 'Opening…';
-      fetch(API + 'quote_link_change', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: t }) })
-        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Could not change.'); return j; }); })
-        .then(function (j) { window.scrollTo(0, 0); form(j); })
-        .catch(function (x) { chg.disabled = false; chg.textContent = '← Change date or time'; alert(x.message); });
+      changing = fetch(API + 'quote_link_change', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: t }) })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Could not go back.'); return j; }); })
+        .catch(function (x) { changing = null; alert(x.message); paid(v); throw x; });
+      window.scrollTo(0, 0); form(v);
     };
     var pm = document.getElementById('pm');
     if (pm) pm.onclick = function (ev) {
@@ -108,6 +108,7 @@
       fetch(API + 'quote_link_pay', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: t, method: q.label }) }).catch(function () {});
     };
   }
+  var changing = null;
   var last = null; // what the customer picked, to fill the form again after 'Change date or time'
   function form(v) {
     var pre = last || {}, slot = pre.slot || '';
@@ -168,8 +169,8 @@
       if (!a) { err.textContent = 'Please enter your unit, building and street.'; return; }
       last = { date: d, slot: slot, address: a, notes: document.getElementById('qn').value };
       var btn = this; btn.disabled = true; btn.textContent = 'Booking…';
-      fetch(API + 'quote_link_book', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: t, date: d, slot: slot, address: a, notes: document.getElementById('qn').value }) })
-        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Something went wrong.'); return j; }); })
+      (changing || Promise.resolve()).then(function () { changing = null; return fetch(API + 'quote_link_book', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: t, date: d, slot: slot, address: a, notes: document.getElementById('qn').value }) })
+        }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Something went wrong.'); return j; }); })
         .then(function (j) { window.scrollTo(0, 0); paid(j); })
         .catch(function (x) { btn.disabled = false; btn.textContent = 'Book my cleaning'; err.textContent = x.message + ' You can also message us on Messenger or Viber.'; });
     };
