@@ -72,7 +72,7 @@
     var p = v.pay || {};
     var when = p.when ? new Date(p.when).toLocaleString('en-PH', { timeZone: 'Asia/Manila', weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
     app.innerHTML = '<h1>Thank you' + (v.first_name ? ', ' + esc(v.first_name) : '') + '!</h1>' +
-      (!p.paid && p.says_paid ? '<p class="ok">🙌 Thank you! We got your note that you paid. We\'ll confirm your booking once we see it, usually within a few hours.</p>' : '') +
+      (!p.paid && p.says_paid ? '<p class="ok">🙌 Thank you! We got your note that you paid for your cleaning on <b>' + esc(when) + '</b>. We\'ll message you to confirm once we see it, usually within a few hours.</p>' : '') +
       (p.says_paid && !p.paid ? '' : p.paid ? '<p class="ok">✅ Your deposit is received. Your cleaning on ' + esc(when) + ' is confirmed.</p>' :
       '<p class="sub">Your cleaning on <b>' + esc(when) + '</b> is saved. To reserve your date, please pay the ' + (p.full ? 'full amount' : 'deposit') + ' within 24 hours.</p>' +
       '<div class="card"><h2>' + (p.full ? 'Amount to pay' : '25% deposit') + '</h2><div class="big">' + peso(p.deposit) + '</div>' +
