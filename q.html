@@ -72,7 +72,8 @@
     var p = v.pay || {};
     var when = p.when ? new Date(p.when).toLocaleString('en-PH', { timeZone: 'Asia/Manila', weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
     app.innerHTML = '<h1>Thank you' + (v.first_name ? ', ' + esc(v.first_name) : '') + '!</h1>' +
-      (p.paid ? '<p class="ok">✅ Your deposit is received. Your cleaning on ' + esc(when) + ' is confirmed.</p>' :
+      (!p.paid && p.says_paid ? '<p class="ok">🙌 Thank you! We got your note that you paid. We\'ll confirm your booking once we see it, usually within a few hours.</p>' : '') +
+      (p.says_paid && !p.paid ? '' : p.paid ? '<p class="ok">✅ Your deposit is received. Your cleaning on ' + esc(when) + ' is confirmed.</p>' :
       '<p class="sub">Your cleaning on <b>' + esc(when) + '</b> is saved. To reserve your date, please pay the ' + (p.full ? 'full amount' : 'deposit') + ' within 24 hours.</p>' +
       '<div class="card"><h2>' + (p.full ? 'Amount to pay' : '25% deposit') + '</h2><div class="big">' + peso(p.deposit) + '</div>' +
       (p.rest > 0 ? '<p class="small">The rest, ' + peso(p.rest) + ', is paid on the day, before or after the cleaning.</p>' : '') +
@@ -84,7 +85,14 @@
       var b = ev.target.closest('button'); if (!b) return;
       [].forEach.call(pm.querySelectorAll('button'), function (x) { x.classList.remove('on'); }); b.classList.add('on');
       var q = p.qr[Number(b.dataset.i)];
-      document.getElementById('pq').innerHTML = '<div class="qrs" style="grid-template-columns:1fr"><figure><img src="' + esc(q.url) + '" alt="' + esc(q.label) + ' QR"><figcaption>Scan with your ' + esc(q.label) + ' app and pay ' + peso(p.deposit) + '</figcaption></figure></div>';
+      document.getElementById('pq').innerHTML = '<div class="qrs" style="grid-template-columns:1fr"><figure><img src="' + esc(q.url) + '" alt="' + esc(q.label) + ' QR"><figcaption>Scan with your ' + esc(q.label) + ' app and pay ' + peso(p.deposit) + '</figcaption></figure></div>' +
+        '<button class="go" id="qpaid">I\'ve paid ✓</button><p class="small" style="text-align:center;margin-top:6px">Tap this after paying so we can check and confirm.</p>';
+      document.getElementById('qpaid').onclick = function () {
+        var btn = this; btn.disabled = true; btn.textContent = 'Sending…';
+        fetch(API + 'quote_link_paid', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: t }) })
+          .then(function (r) { if (!r.ok) throw new Error(); p.says_paid = true; window.scrollTo(0, 0); paid(v); })
+          .catch(function () { btn.disabled = false; btn.textContent = 'I\'ve paid ✓'; alert('Could not send. Please message us that you paid.'); });
+      };
       fetch(API + 'quote_link_pay', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: t, method: q.label }) }).catch(function () {});
     };
   }
