@@ -39,6 +39,12 @@ module.exports = async (req, res) => {
       { headers: { apikey: key, Authorization: `Bearer ${key}`, 'Accept-Profile': 'app' } });
     const [bk] = r0.ok ? await r0.json() : [];
     if (!bk) return res.status(404).json({ error: 'Booking not found' });
+    // Price breakdown (owner, Dec 9 2026): line items saved by the CRM form. Separate request so a failure never blocks the email.
+    try {
+      const r1 = await fetch(`${process.env.SUPABASE_URL}/rest/v1/booking_line_items?booking_id=eq.${b.id}&select=name,quantity,unit_price,line_total,sort_order&order=sort_order.asc`,
+        { headers: { apikey: key, Authorization: `Bearer ${key}`, 'Accept-Profile': 'app' } });
+      if (r1.ok) bk.items = await r1.json();
+    } catch (_) {}
     const d = bm.fromBooking(bk);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email || '')) return res.status(200).json({ ok: false, error: 'This customer has no email' });
     const m = b.kind === 'confirmed' ? bm.confirmed(d) : b.kind === 'deposit_reminder' ? bm.depositReminder(d) : bm.depositRequest(d);

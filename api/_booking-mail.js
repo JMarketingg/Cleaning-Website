@@ -52,6 +52,14 @@ function payBox(d, amount, lead) {
   return mail.paymentBlock(d.payment, peso(amount), d.ref, lead);
 }
 
+// Price breakdown, one row per item (owner, Dec 9 2026). Only when the CRM saved line items.
+function breakdown(d) {
+  const items = d.items || [];
+  if (items.length < 2) return '';
+  const rows = items.map((x) => [String(x.name) + (Number(x.quantity) > 1 ? ' ×' + Number(x.quantity) : ''), (Number(x.line_total) < 0 ? '−' : '') + peso(Math.abs(Number(x.line_total)))]);
+  rows.push(['Total', peso(d.price)]);
+  return mail.section('Price breakdown', mail.card(rows));
+}
 function depositRequest(d) {
   const dep = depositFor(d.price, d.start);
   const first = mail.firstName(d.name);
@@ -65,6 +73,7 @@ function depositRequest(d) {
       : `To reserve your date, please pay a <strong>${DEPOSIT_PCT}% deposit of ${peso(dep.deposit)}</strong>. <strong>Your date is only held once the deposit is paid.</strong> The rest (${peso(dep.rest)}) is paid on the day, before or after the cleaning, by ${REST_METHODS}.`,
     body: mail.card([...qty(d), ['Price', peso(dep.price)], [dep.full ? 'Pay now (full amount)' : `Deposit now (${DEPOSIT_PCT}%)`, peso(dep.deposit)],
       dep.full ? ['', ''] : ['Rest, on the day', peso(dep.rest)], ['Reference', d.ref], ['Notes', customerNotes(d.notes)]]) +
+      breakdown(d) +
       mail.section(dep.full ? 'How to pay' : 'How to pay your deposit', payBox(d, dep.deposit,
         dep.full ? `Please pay <strong>${mail.esc(peso(dep.deposit))}</strong> to book` : `Please pay your <strong>${mail.esc(peso(dep.deposit))} deposit within 24 hours</strong> to reserve your date`)) +
       (overtimeLine(d) ? mail.section('If more time is needed', P(overtimeLine(d))) : '') +
@@ -147,6 +156,7 @@ function fromBooking(b) {
     service: (b.service && b.service.name) || m.service || 'Cleaning', date,
     time: b.scheduled_at ? tm(b.scheduled_at) + (b.scheduled_end ? ' to ' + tm(b.scheduled_end) : '') : '',
     start: b.scheduled_at, hours: b.scheduled_at && b.scheduled_end ? Math.round((Date.parse(b.scheduled_end) - Date.parse(b.scheduled_at)) / 1800000) / 2 : 0, address: b.address_line1, size, price: Number(b.price) || 0, amount_paid: Number(b.amount_paid) || 0,
+    items: (Array.isArray(b.items) ? b.items : []).filter((x) => x && x.name && Number(x.line_total)),
     payment: m.payment || '', notes: b.customer_notes || '', ref: /^TH-[A-Z0-9]{6}$/.test(m.ref || '') ? m.ref : '',
     requested_at: m.deposit_requested_at || null,
     ref_code: (b.customer && b.customer.metadata && b.customer.metadata.ref_code) || '',
