@@ -33,6 +33,7 @@
 .ql .more{background:none;border:0;color:var(--forest);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0}
 .ql .times{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ql .times button{font:inherit;font-size:15px;padding:12px 8px;border:1px solid #cfd3c8;border-radius:10px;background:#fff;color:var(--evergreen);cursor:pointer}
+.ql .times button:disabled{opacity:.45;cursor:not-allowed}
 .ql .times button.on{background:var(--forest);color:#fff;border-color:var(--forest);font-weight:700}
 .ql .go{display:block;width:100%;margin-top:16px;font:inherit;font-weight:800;font-size:17px;padding:14px;border:0;border-radius:12px;background:var(--forest);color:#fff;cursor:pointer}
 .ql .go:disabled{opacity:.6}
@@ -138,10 +139,23 @@
     document.getElementById('cn').onclick = function () { cur.setUTCMonth(cur.getUTCMonth() + 1); drawCal(); };
     document.getElementById('cg').onclick = function (ev) {
       var b = ev.target.closest('button'); if (!b || b.disabled) return;
-      document.getElementById('qd').value = b.dataset.d; drawCal();
+      document.getElementById('qd').value = b.dataset.d; drawCal(); checkSlots(b.dataset.d);
       document.getElementById('cpk').textContent = '📅 ' + new Date(b.dataset.d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
     };
-    if (pre.date && pre.date >= minD) { document.getElementById('qd').value = pre.date; cur = new Date(pre.date.slice(0, 7) + '-01T12:00:00Z'); document.getElementById('cpk').textContent = '📅 ' + new Date(pre.date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }); }
+    // Grey out start times when all our cleaners are already booked then.
+    function checkSlots(d) {
+      var bs = app.querySelectorAll('.times button');
+      [].forEach.call(bs, function (x) { x.disabled = false; x.textContent = x.dataset.l || x.textContent; x.dataset.l = x.textContent; });
+      fetch(API + 'quote_link_view&t=' + encodeURIComponent(t) + '&date=' + d).then(function (r) { return r.json(); }).then(function (j) {
+        if (document.getElementById('qd').value !== d) return;
+        [].forEach.call(bs, function (x) {
+          if ((j.full || []).indexOf(x.dataset.k) < 0) return;
+          x.disabled = true; x.textContent = x.dataset.l + ' · Full';
+          if (slot === x.dataset.k) { slot = ''; x.classList.remove('on'); }
+        });
+      }).catch(function () {});
+    }
+    if (pre.date && pre.date >= minD) { document.getElementById('qd').value = pre.date; cur = new Date(pre.date.slice(0, 7) + '-01T12:00:00Z'); checkSlots(pre.date); document.getElementById('cpk').textContent = '📅 ' + new Date(pre.date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }); }
     drawCal();
     [].forEach.call(app.querySelectorAll('.times button'), function (b) {
       b.onclick = function () { [].forEach.call(app.querySelectorAll('.times button'), function (x) { x.classList.remove('on'); }); b.classList.add('on'); slot = b.dataset.k; };
