@@ -333,7 +333,7 @@
       ['Area', area],
       ['Service', label('service')],
       isItems() ? ['', ''] : ['Place', label('place')],
-      isItems() ? [itemLabel(), itemText()] : isOffice ? ['Size', label('office_size')] : ['Size', label('bedrooms') + ', ' + label('bathrooms')],
+      isItems() ? [itemLabel(), itemText()] : isOffice ? ['Size', label('office_size')] : ['Size', label('bedrooms') + ', ' + label('bathrooms') + (Number(value('sqm')) ? ', about ' + Number(value('sqm')) + ' sqm' : '')],
       ['How often', isItems() ? 'One time' : label('frequency')],
       requestMode() ? ['Times that work', reqText()] : ['Date', formatDate(value('date'))],
       requestMode() ? ['', ''] : ['Time', label('time')],
@@ -379,6 +379,8 @@
     var cab = document.getElementById('bk-addon-cab');
     if (cab) cab.hidden = value('service') === 'move' || value('service') === 'postcon';
   }
+  function syncSqm() { var w = document.getElementById('bk-sqm-wrap'); if (w) w.hidden = ['deep', 'move'].indexOf(value('service')) === -1; }
+  form.addEventListener('change', syncSqm); syncSqm();
   form.addEventListener('change', syncAddons);
   function syncPackage() { var b = document.getElementById('bk-pkg'); if (b) b.hidden = true; } // prepaid package off for now
   form.addEventListener('change', syncPackage);
@@ -781,7 +783,9 @@
     var solo = soloMinutes();
     var small = value('place') === 'office' ? value('office_size') === 'small' : ['studio', '1'].indexOf(value('bedrooms')) !== -1;
     var post = value('service') === 'postcon';
-    var base = solo > 360 || post ? 2 : 1, max = small && !post ? 2 : 3;
+    // Deep or move-in/out of 60 sqm or more: 2 cleaners (owner, Dec 11 2026, from cleaner feedback).
+    var bigDeep = ['deep', 'move'].indexOf(value('service')) !== -1 && Number(value('sqm')) >= 60;
+    var base = solo > 360 || post || bigDeep ? 2 : 1, max = small && !post && !bigDeep ? 2 : 3;
     if (base > max) max = base;
     if (solo <= 150) max = base; // 2.5 hours or less: an extra cleaner barely saves time
     return { solo: solo, base: base, max: max };
@@ -810,7 +814,7 @@
     box.innerHTML = html; box.hidden = false;
   }
   form.addEventListener('change', function (e) {
-    if (['service', 'place', 'bedrooms', 'bathrooms', 'office_size', 'organize_hours', 'curtain_windows', 'addon_ac_split', 'addon_ac_window', 'addon', 'ao_sf_2', 'ao_sf_3', 'ao_sf_4', 'ao_mt_single', 'ao_mt_double', 'ao_mt_queen', 'ao_mt_king'].indexOf(e.target.name) !== -1) renderTeam();
+    if (['service', 'sqm', 'place', 'bedrooms', 'bathrooms', 'office_size', 'organize_hours', 'curtain_windows', 'addon_ac_split', 'addon_ac_window', 'addon', 'ao_sf_2', 'ao_sf_3', 'ao_sf_4', 'ao_mt_single', 'ao_mt_double', 'ao_mt_queen', 'ao_mt_king'].indexOf(e.target.name) !== -1) renderTeam();
     if (e.target.name === 'team') { renderTeam(); if (typeof buildSummary === 'function') try { buildSummary(); } catch (_) {} }
   });
 

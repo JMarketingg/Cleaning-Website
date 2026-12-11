@@ -166,6 +166,11 @@
         <label class="bk-option"><input type="radio" name="bathrooms" value="2" data-label="2 bathrooms"><span>2 bathrooms</span></label>
         <label class="bk-option"><input type="radio" name="bathrooms" value="3+" data-label="3+ bathrooms"><span>3+ bathrooms</span></label>
       </div>
+      <div id="bk-sqm-wrap" hidden>
+        <p class="bk-sub">About how many sqm? <small class="bk-optional">(optional)</small></p>
+        <input type="number" name="sqm" id="bk-sqm" min="10" max="1000" inputmode="numeric" placeholder="e.g. 45" style="font:inherit;font-size:16px;width:140px;padding:10px 12px;border:1px solid #E6E3D5;border-radius:10px;background:#fff">
+        <p class="bk-hint" style="margin-top:6px;">Deep and move-in/out cleaning of 60 sqm or more needs 2 cleaners (+₱300).</p>
+      </div>
     </fieldset>
     <fieldset class="bk-step" data-key="office" data-auto="true" data-only="office" hidden>
       <legend class="bk-question" tabindex="-1">How big is the office?</legend>
@@ -472,7 +477,7 @@
 
   })();
 </script>
-<script src="book.js?v=20261209b"></script>
+<script src="book.js?v=20261211a"></script>
 <script src="/track.js" defer></script>
 <script src="/site.js" defer></script>
 </body>
