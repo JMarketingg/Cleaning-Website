@@ -51,7 +51,7 @@ function smsText(b, token, reminder) {
     : `Hi ${first(b.customer && b.customer.name)}, thanks for choosing ${BUSINESS}! If ${tech} did a great job, would you leave us a quick Google review? ${shortLink(token, 'sms')} To stop these messages: ${stopLink(token)}`;
 }
 
-// Plain, personal email (no logo, images or big buttons), so Gmail puts it in Primary, not Promotions.
+// Personal email: no logo or images, one small button, so Gmail puts it in Primary, not Promotions.
 function emailHtml(b, token) {
   const tech = crewNames(b);
   const P = (t) => `<p style="margin:0 0 14px;">${t}</p>`;
@@ -59,9 +59,11 @@ function emailHtml(b, token) {
     P(`Hi ${mail.esc(first(b.customer && b.customer.name))},`) +
     P(`Thank you for choosing ${BUSINESS}! I hope you're happy with your clean.`) +
     P(`If ${mail.esc(tech)} did a great job, would you mind leaving us a quick Google review? It only takes a minute and it really helps a small business like ours.`) +
-    P(`<a href="${shortLink(token, 'email')}">Leave a review on Google</a>`) +
+    // One small green button (owner, Dec 11 2026). No images, so it should still land in Primary.
+    `<p style="margin:4px 0 18px;"><a href="${shortLink(token, 'email')}" style="display:inline-block;background:#344B38;color:#ffffff;text-decoration:none;font-weight:bold;padding:11px 20px;border-radius:8px;font-size:15px;">&#11088; Leave a review on Google</a></p>` +
     P(`If anything wasn't right, just reply to this email and I'll make it right.`) +
     P(`Thank you!<br>Jiyah<br>${BUSINESS} Home Cleaning`) +
+    `<p style="margin:0 0 14px;font-size:13px;color:#5f6368;border-top:1px solid #eeeeee;padding-top:10px;"><b style="color:#344B38;">${BUSINESS} Home Cleaning</b> &middot; <a href="https://tidyhausph.com" style="color:#344B38;">tidyhausph.com</a></p>` +
     `<p style="margin:24px 0 0;font-size:12px;color:#777;">Don't want these emails? <a href="${stopLink(token)}" style="color:#777;">Stop review requests</a></p></body></html>`;
 }
 function emailText(b, token) {
