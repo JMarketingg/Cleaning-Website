@@ -59,7 +59,7 @@ function layout({ preheader, badge, title, intro, body }) {
 ${body}
 ${SIGNATURE}
 </td></tr></table>
-<p style="${FONT}font-size:12px;color:${C.muted};margin:16px 0 0;">TidyHaus Home Cleaning &middot; Serving Makati &amp; BGC, Metro Manila</p>
+<p style="${FONT}font-size:12px;color:${C.muted};margin:16px 0 0;">TidyHaus Home Cleaning &middot; Serving Metro Manila</p>
 </td></tr></table></body></html>`;
 }
 

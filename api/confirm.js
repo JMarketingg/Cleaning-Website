@@ -118,7 +118,7 @@ async function createCrmJob(d, quoteId) {
         deposit_required: true, deposit_amount: d.deposit ? d.deposit.deposit : null, deposit_full: !!(d.deposit && d.deposit.full),
         deposit_requested_at: new Date().toISOString(), policy_version: '2026-11', planned_technician_id: d.pick ? d.pick.tech_ids[0] : (cleaners.length === 1 ? cleaners[0].id : null),
         planned_secondary_technician_id: d.pick && d.pick.tech_ids[1] ? d.pick.tech_ids[1] : null, request_offer_id: d.pick ? d.pick.offer_id : null,
-        // "₱200 travel fee" in the price note means the place is outside Makati and BGC.
+        // "₱200 travel fee" in the price note means the place is outside Metro Manila.
         travel_fee: (String(d.price).match(/₱\s*([\d,]+) (?:travel|transportation) fee/i) || [])[1] ? Number(String(d.price).match(/₱\s*([\d,]+) (?:travel|transportation) fee/i)[1].replace(/,/g, '')) : null,
         // With a promo, the first visit is cheaper; regular visits after it use this price.
         per_visit_price: (String(d.price).match(/then ₱\s*([\d,]+) per visit/i) || [])[1] ? Number(String(d.price).match(/then ₱\s*([\d,]+) per visit/i)[1].replace(/,/g, '')) : null

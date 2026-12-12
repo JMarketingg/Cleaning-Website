@@ -137,7 +137,7 @@ function confirmed(d) {
       policySection() +
       mail.section('Our promise', P("Before your cleaner leaves, you check the work together. If anything on the checklist was missed, we fix it right then, before you sign off.")) +
       mail.section('Thank you for choosing us', P('Every 10th cleaning is ₱500 off. You can also ask for the same cleaner next time.')) +
-      mail.section('Happy with your clean?', P('A quick Google review helps other families in Makati and BGC find us. Thank you!') +
+      mail.section('Happy with your clean?', P('A quick Google review helps other families in Metro Manila find us. Thank you!') +
         `<p style="margin:10px 0 0;">${mail.button('https://g.page/r/CVupIA7gzCvJEBM/review', 'Leave us a Google review')}</p>`) +
       mail.section('Need to change something?', P('Reply to this email, message us on <a href="viber://chat?number=%2B639923095621" style="color:#344B38;font-weight:bold;">Viber</a>, or text or call us at <a href="tel:+639923095621" style="color:#344B38;font-weight:bold;">+63 992 309 5621</a>.'))
   });
