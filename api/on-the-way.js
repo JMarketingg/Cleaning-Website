@@ -16,6 +16,8 @@ async function crm(path, opts = {}) {
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false });
+  // Off (owner, Dec 12 2026): the office texts customers by hand; Telegram alert stays in the CRM.
+  return res.status(200).json({ ok: true, sent: false, off: true });
   const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, OWNER_EMAIL, FROM_EMAIL } = process.env;
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !RESEND_API_KEY || !FROM_EMAIL) return res.status(503).json({ ok: false });
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
