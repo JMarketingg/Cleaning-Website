@@ -107,7 +107,7 @@ function overtimeLine(d) {
   if (/aircon|sofa|mattress|carpet|upholster/i.test(d.service || '')) return '';
   const h = Number(d.hours) || 0;
   const inc = h ? `Your price includes up to <strong>${h % 1 ? h.toFixed(1) : h} hour${h === 1 ? '' : 's'}</strong> of cleaning, and most cleanings finish within that. ` : 'Most cleanings finish within the included time. ';
-  return `${inc}Only if your place needs extra time, it's <strong>₱150 for each extra 30 minutes, per cleaner (₱300 an hour)</strong>, and we'll always ask you first.`;
+  return `${inc}Only if your place needs extra time, it's <strong>₱125 for each extra 30 minutes, per cleaner (₱250 an hour)</strong>, and we'll always ask you first.`;
 }
 
 function confirmed(d) {
