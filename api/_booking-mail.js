@@ -118,9 +118,9 @@ function confirmed(d) {
     preheader: `Confirmed: ${d.service} on ${d.date}, ${d.time}.`,
     badge: 'Booking confirmed',
     title: `You're all set, ${first}!`,
-    intro: `We received your ${rest ? 'deposit' : 'payment'}, so your cleaning is <strong>confirmed</strong>${d.ref ? `. Your booking reference is <strong style="white-space:nowrap;">${mail.esc(d.ref)}</strong>` : ''}.`,
-    body: mail.card([...qty(d), d.cleaners ? ['Your cleaner' + (d.cleaners.includes(' & ') ? 's' : ''), d.cleaners] : ['', ''], ['Price', peso(d.price)], ['Paid', peso(paid)], rest ? ['Rest, on the day', peso(rest)] : ['', ''], ['Payment', d.payment], ['Notes', customerNotes(d.notes)]]) +
-      (rest ? mail.section('Paying the rest', payBox(d, rest, `Please pay the rest, <strong>${mail.esc(peso(rest))}</strong>, on the day (before or after the cleaning) by ${REST_METHODS}`)) : '') +
+    intro: `${paid > 0 ? `We received your ${rest ? 'deposit' : 'payment'}, so your` : 'Your'} cleaning is <strong>confirmed</strong>${d.ref ? `. Your booking reference is <strong style="white-space:nowrap;">${mail.esc(d.ref)}</strong>` : ''}.`,
+    body: mail.card([...qty(d), d.cleaners ? ['Your cleaner' + (d.cleaners.includes(' & ') ? 's' : ''), d.cleaners] : ['', ''], ['Price', peso(d.price)], paid > 0 ? ['Paid', peso(paid)] : ['', ''], rest ? [paid > 0 ? 'Rest, on the day' : 'To pay, on the day', peso(rest)] : ['', ''], ['Payment', d.payment], ['Notes', customerNotes(d.notes)]]) +
+      (rest ? mail.section(paid > 0 ? 'Paying the rest' : 'Payment', payBox(d, rest, `Please pay ${paid > 0 ? 'the rest' : 'the total'}, <strong>${mail.esc(peso(rest))}</strong>, on the day (before or after the cleaning) by ${REST_METHODS}`)) : '') +
       (overtimeLine(d) ? mail.section('If more time is needed', P(overtimeLine(d))) : '') +
       (cal ? `<p style="margin:16px 0 0;">${mail.button(cal, 'Google Calendar')}&nbsp; ${mail.button(ics, 'Apple or Outlook calendar')}</p>` : '') +
       mail.section("What we'll clean", mail.list([
