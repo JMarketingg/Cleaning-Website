@@ -151,26 +151,26 @@
     </fieldset>
     <fieldset class="bk-step" data-key="size" data-auto="false" data-only="home" hidden>
       <legend class="bk-question" tabindex="-1">How big is it?</legend>
-      <p class="bk-hint">Pick one from each row. Each extra bathroom adds ₱300.</p>
-      <p class="bk-sub">Bedrooms</p>
+      <p class="bk-hint">Pick one from each row. The price includes 1 bathroom; each extra bathroom adds ₱300.</p>
+      <p class="bk-sub">Floor area</p>
       <div class="bk-options bk-row">
-        <label class="bk-option"><input type="radio" name="bedrooms" value="studio" data-label="Studio"><span>Studio<small class="bk-size">~20–30 sqm</small></span></label>
-        <label class="bk-option"><input type="radio" name="bedrooms" value="1" data-label="1 bedroom"><span>1 bedroom<small class="bk-size">~25–45 sqm</small></span></label>
-        <label class="bk-option"><input type="radio" name="bedrooms" value="2" data-label="2 bedrooms"><span>2 bedrooms<small class="bk-size">~45–70 sqm</small></span></label>
-        <label class="bk-option"><input type="radio" name="bedrooms" value="3" data-label="3 bedrooms"><span>3 bedrooms<small class="bk-size">~70–100 sqm</small></span></label>
-        <label class="bk-option"><input type="radio" name="bedrooms" value="4+" data-label="4+ bedrooms"><span>4+&nbsp;bedrooms<small class="bk-size">100+ sqm</small></span></label>
+        <label class="bk-option"><input type="radio" name="bedrooms" value="studio" data-label="Up to 30 sqm"><span>Up to 30 sqm<small class="bk-size">most studios</small></span></label>
+        <label class="bk-option"><input type="radio" name="bedrooms" value="1" data-label="31–50 sqm"><span>31–50 sqm<small class="bk-size">most 1BR</small></span></label>
+        <label class="bk-option"><input type="radio" name="bedrooms" value="2" data-label="51–70 sqm"><span>51–70 sqm<small class="bk-size">most 2BR</small></span></label>
+        <label class="bk-option"><input type="radio" name="bedrooms" value="3" data-label="71–100 sqm"><span>71–100 sqm<small class="bk-size">3BR, small houses</small></span></label>
+        <label class="bk-option"><input type="radio" name="bedrooms" value="4+" data-label="101–150 sqm"><span>101–150 sqm<small class="bk-size">large homes</small></span></label>
       </div>
+      <p class="bk-hint" style="margin-top:6px;">Not sure? Check your lease or ask the admin. Over 150 sqm: <a href="https://m.me/61595598907795" target="_blank" rel="noopener">message us</a> for a quote.</p>
       <p class="bk-sub">Bathrooms</p>
       <div class="bk-options bk-row">
         <label class="bk-option"><input type="radio" name="bathrooms" value="1" data-label="1 bathroom"><span>1 bathroom</span></label>
         <label class="bk-option"><input type="radio" name="bathrooms" value="2" data-label="2 bathrooms"><span>2 bathrooms</span></label>
         <label class="bk-option"><input type="radio" name="bathrooms" value="3+" data-label="3+ bathrooms"><span>3+ bathrooms</span></label>
       </div>
-      <div id="bk-sqm-wrap" hidden>
+      <div id="bk-sqm-wrap" hidden data-off="sqm tiers replace this (Dec 12 2026)">
         <p class="bk-sub">About how many sqm? <small class="bk-optional">(optional)</small></p>
         <input type="number" name="sqm" id="bk-sqm" min="10" max="1000" inputmode="numeric" placeholder="e.g. 45" style="font:inherit;font-size:16px;width:140px;padding:10px 12px;border:1px solid #E6E3D5;border-radius:10px;background:#fff">
-        <p class="bk-hint" style="margin-top:6px;">Deep and move-in/out cleaning of 60 sqm or more needs 2 cleaners (+₱300).</p>
-      </div>
+              </div>
     </fieldset>
     <fieldset class="bk-step" data-key="office" data-auto="true" data-only="office" hidden>
       <legend class="bk-question" tabindex="-1">How big is the office?</legend>
@@ -478,7 +478,7 @@
 
   })();
 </script>
-<script src="book.js?v=20261212a"></script>
+<script src="book.js?v=20261212b"></script>
 <script src="/track.js" defer></script>
 <script src="/site.js" defer></script>
 </body>

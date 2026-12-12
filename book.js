@@ -95,7 +95,7 @@
     service: function () { if (!value('service')) return 'Pick a service.'; },
     place: function () { if (!value('place')) return 'Pick the type of place.'; },
     size: function () {
-      if (!value('bedrooms')) return 'Pick the number of bedrooms.';
+      if (!value('bedrooms')) return 'Pick the floor area.';
       if (!value('bathrooms')) return 'Pick the number of bathrooms.';
     },
     office: function () { if (!value('office_size')) return 'Pick the size of the office.'; },
@@ -210,13 +210,16 @@
     return d.toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
   }
 
-  // Estimated price per visit, by service and number of bedrooms.
+  // Estimated price per visit, by service and floor area (owner, Dec 12 2026: priced by sqm).
+  // The 'bedrooms' field now holds the size tier: studio = up to 30 sqm, 1 = 31-50, 2 = 51-70, 3 = 71-100, 4+ = 101-150.
   // Condo and Airbnb use standard prices. Move-in/out costs more than deep (empty unit, inside cabinets). Offices are quoted by hand.
   var OFFICE_PRICES = { small: 1500, medium: 2500, large: 3800 };
   var PRICES = {
-    standard: { studio: 1300, '1': 1500, '2': 1900, '3': 2500, '4+': 3100 },
-    deep: { studio: 1900, '1': 2400, '2': 3000, '3': 3800, '4+': 4600 },
-    move: { studio: 2500, '1': 3000, '2': 3800, '3': 4800, '4+': 5800 },
+    // Dec 12 2026 sqm prices. 71+ sqm regular and 51+ sqm deep/move include 2 cleaners.
+    // Before: standard 1300/1500/1900/2500/3100, deep 1900/2400/3000/3800/4600, move 2500/3000/3800/4800/5800 (+₱300 for a 2nd cleaner).
+    standard: { studio: 1400, '1': 1700, '2': 2200, '3': 2800, '4+': 3400 },
+    deep: { studio: 2200, '1': 2800, '2': 3800, '3': 4800, '4+': 6200 },
+    move: { studio: 2500, '1': 3200, '2': 4300, '3': 5400, '4+': 7000 },
     // Post-construction (owner, Dec 7 2026; market ₱60–75/sqm). Price includes 2 cleaners.
     postcon: { studio: 3000, '1': 3500, '2': 4500, '3': 6000, '4+': 7500 }
   };
@@ -379,7 +382,7 @@
     var cab = document.getElementById('bk-addon-cab');
     if (cab) cab.hidden = value('service') === 'move' || value('service') === 'postcon';
   }
-  function syncSqm() { var w = document.getElementById('bk-sqm-wrap'); if (w) w.hidden = ['deep', 'move'].indexOf(value('service')) === -1; }
+  function syncSqm() { var w = document.getElementById('bk-sqm-wrap'); if (w) w.hidden = true; } // Dec 12 2026: the size step is now in sqm
   form.addEventListener('change', syncSqm); syncSqm();
   form.addEventListener('change', syncAddons);
   function syncPackage() { var b = document.getElementById('bk-pkg'); if (b) b.hidden = true; } // prepaid package off for now
@@ -754,8 +757,9 @@
 
   // How long a clean takes for 1 cleaner, in hours. Rough industry figures; adjust as we learn.
   var HOURS = {
-    standard: { studio: 2, '1': 2.5, '2': 3, '3': 4, '4+': 5 },
-    deep: { studio: 3, '1': 4, '2': 5, '3': 6, '4+': 8 },
+    // Dec 12 2026, from real job times. 2 cleaners take about 0.6x.
+    standard: { studio: 2.5, '1': 3, '2': 4, '3': 5, '4+': 6 },
+    deep: { studio: 4, '1': 5, '2': 6, '3': 7.5, '4+': 10 },
     postcon: { studio: 5, '1': 6.5, '2': 8, '3': 10, '4+': 13.3 } // solo hours; 2 cleaners ≈ 3, 4, 5, 6, 8 hours
   };
   var EXTRA_BATHROOM_HOURS = { standard: 0.5, deep: 1 };
@@ -783,8 +787,9 @@
     var solo = soloMinutes();
     var small = value('place') === 'office' ? value('office_size') === 'small' : ['studio', '1'].indexOf(value('bedrooms')) !== -1;
     var post = value('service') === 'postcon';
-    // Deep or move-in/out of 60 sqm or more: 2 cleaners (owner, Dec 11 2026, from cleaner feedback).
-    var bigDeep = ['deep', 'move'].indexOf(value('service')) !== -1 && Number(value('sqm')) >= 60;
+    // 2 cleaners included (owner, Dec 12 2026): regular 71+ sqm, deep/move/party 51+ sqm.
+    var tier = value('bedrooms'), deepish = PRICE_TABLE[value('service')] !== 'standard';
+    var bigDeep = deepish ? ['2', '3', '4+'].indexOf(tier) !== -1 : ['3', '4+'].indexOf(tier) !== -1;
     var base = solo > 360 || post || bigDeep ? 2 : 1, max = small && !post && !bigDeep ? 2 : 3;
     if (base > max) max = base;
     if (solo <= 150) max = base; // 2.5 hours or less: an extra cleaner barely saves time
@@ -793,22 +798,24 @@
   function teamCount() { var t = teamInfo(); if (!t) return 1; var n = Number(value('team')) || t.base; return Math.min(Math.max(n, t.base), t.max); }
   // Every cleaner after the first is +₱300, even when the job size needs 2 (owner, Dec 4 2026).
   // Post-construction price already includes 2 cleaners: only a 3rd is extra.
-  function teamFee() { var t = teamInfo(); return t ? Math.max(teamCount() - (value('service') === 'postcon' ? 2 : 1), 0) * TEAM_FEE : 0; }
+  // Dec 12 2026: cleaners the size needs are included in the price; only extra ones are +₱300.
+  function teamIncluded() { var t = teamInfo(); return value('service') === 'postcon' ? 2 : t ? t.base : 1; }
+  function teamFee() { var t = teamInfo(); return t ? Math.max(teamCount() - teamIncluded(), 0) * TEAM_FEE : 0; }
   function teamMinutes(n) { var t = teamInfo(); if (!t) return 0; return Math.max(90, Math.ceil(t.solo * TEAM_FACTOR[n] / 30) * 30); }
   function teamText() {
     var t = teamInfo(); if (!t) return ''; var n = teamCount();
     if (n === 1) return '';
-    return 'Cleaners: ' + n + ' (+' + peso(teamFee()) + (n > t.base ? ', finish faster' : ', needed for a job this size') + ')';
+    return 'Cleaners: ' + n + (teamFee() ? ' (+' + peso(teamFee()) + ', finish faster)' : ' (included for a job this size)');
   }
   function renderTeam() {
     var box = document.getElementById('bk-team'); if (!box) return;
     var t = teamInfo(); if (!t || t.max === t.base && t.base === 1) { box.hidden = true; box.innerHTML = ''; return; }
     var cur = teamCount(), html = '<span>How many cleaners?</span>' +
-      (value('service') === 'postcon' ? '<p class="bk-hint" style="margin:4px 0 0;">Post-construction always has at least 2 cleaners, already included in the price.</p>' : t.base === 2 ? '<p class="bk-hint" style="margin:4px 0 0;">This is a bigger job, so it needs at least 2 cleaners (+₱300 for the 2nd cleaner).</p>' : '') +
+      (value('service') === 'postcon' ? '<p class="bk-hint" style="margin:4px 0 0;">Post-construction always has at least 2 cleaners, already included in the price.</p>' : t.base === 2 ? '<p class="bk-hint" style="margin:4px 0 0;">This is a bigger job, so it comes with 2 cleaners, already included in the price.</p>' : '') +
       '<div class="bk-options" style="margin-top:8px;">';
     for (var n = t.base; n <= t.max; n++) {
-      var fee = Math.max(n - (value('service') === 'postcon' ? 2 : 1), 0) * TEAM_FEE;
-      html += '<label class="bk-option"><input type="radio" name="team" value="' + n + '"' + (n === cur ? ' checked' : '') + ' data-label="' + n + ' cleaner' + (n > 1 ? 's' : '') + '"><span><em class="bk-txt"><b>' + n + ' cleaner' + (n > 1 ? 's' : '') + '</b> <small class="bk-optional">&nbsp;· about ' + hoursText(teamMinutes(n)) + ' · ' + (fee ? '+' + peso(fee) + (n === t.base ? ', needed for this size' : n === t.max ? ', fastest' : ', finish faster') : 'included') + '</small></em></span></label>';
+      var fee = Math.max(n - teamIncluded(), 0) * TEAM_FEE;
+      html += '<label class="bk-option"><input type="radio" name="team" value="' + n + '"' + (n === cur ? ' checked' : '') + ' data-label="' + n + ' cleaner' + (n > 1 ? 's' : '') + '"><span><em class="bk-txt"><b>' + n + ' cleaner' + (n > 1 ? 's' : '') + '</b> <small class="bk-optional">&nbsp;· about ' + hoursText(teamMinutes(n)) + ' · ' + (fee ? '+' + peso(fee) + (n === t.max ? ', fastest' : ', finish faster') : 'included') + '</small></em></span></label>';
     }
     html += '</div><p class="bk-hint" style="margin-top:6px;">Need 4 or more cleaners? <a href="https://m.me/61595598907795" target="_blank" rel="noopener">Message us</a> for a custom quote.</p>';
     box.innerHTML = html; box.hidden = false;
