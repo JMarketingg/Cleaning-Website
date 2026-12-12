@@ -949,6 +949,7 @@
     var input = v && form.querySelector('input[name="' + name + '"][value="' + CSS.escape(v) + '"]');
     if (input) input.checked = true;
   });
+  syncAreaOther(); // ?area=other: show the city list too
 
   // Coming from "Find your area" with a known city skips the area question,
   // and coming from a service page also skips the service question.
