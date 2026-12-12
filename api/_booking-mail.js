@@ -161,7 +161,7 @@ function fromBooking(b) {
     requested_at: m.deposit_requested_at || null,
     ref_code: (b.customer && b.customer.metadata && b.customer.metadata.ref_code) || '',
     // First names only, e.g. "Maribel & Belladona".
-    cleaners: [b.primary, b.second].filter((t) => t && t.name).map((t) => String(t.name).trim().split(/\s+/)[0]).join(' & ')
+    cleaners: [b.primary, b.second].filter((t) => t && t.name).map((t) => String(t.name).trim().replace(/\s+/g, ' ')).join(' & ')
   };
 }
 
