@@ -44,11 +44,11 @@
     return only === 'office' ? isOffice : !isOffice;
   }
   // Aircon: units, prices and a short summary like "1 split, 1 window (1 inverter or over 1.5HP); outdoor unit: On the balcony".
-  var AC = { window: 800, split: 1500, splitIndoorOnly: 1200, big: 200 };
+  var AC = { window: 800, split: 1500, big: 200 };
   function acCounts() { return { w: Number(value('ac_window')) || 0, s: Number(value('ac_split')) || 0, b: Number(value('ac_big')) || 0 }; }
   function acPrice() {
-    var c = acCounts(), reach = ['balcony', 'service'].indexOf(value('ac_outdoor')) !== -1;
-    return c.w * AC.window + c.s * (reach ? AC.split : AC.splitIndoorOnly) + Math.min(c.b, c.w + c.s) * AC.big;
+    var c = acCounts();
+    return c.w * AC.window + c.s * AC.split + Math.min(c.b, c.w + c.s) * AC.big;
   }
   function acText() {
     var c = acCounts(), bits = [];
