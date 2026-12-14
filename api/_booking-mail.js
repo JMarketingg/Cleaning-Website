@@ -110,6 +110,101 @@ function overtimeLine(d) {
   return `${inc}Only if your place needs extra time, it's <strong>₱125 for each extra 30 minutes, per cleaner (₱250 an hour)</strong>, and we'll always ask you first.`;
 }
 
+
+// What we'll clean, per service (owner, Dec 14 2026): an aircon booking no longer shows the house checklist.
+// Source: the inclusions on the CRM call sheet (public/calls.html).
+function svcKind(d) {
+  const s = String(d.service || '');
+  if (/aircon/i.test(s)) return 'aircon';
+  if (/sofa|mattress|carpet|upholster/i.test(s)) return 'sofa';
+  if (/grease/i.test(s)) return 'grease';
+  if (/construction/i.test(s)) return 'postcon';
+  if (/move/i.test(s)) return 'move';
+  if (/airbnb|rental/i.test(s)) return 'airbnb';
+  if (/office/i.test(s)) return 'office';
+  if (/party/i.test(s)) return 'party';
+  if (/deep/i.test(s)) return 'deep';
+  return 'regular';
+}
+const HOUSE = [
+  '<strong>Living areas:</strong> dust shelves and surfaces, wipe tables, sweep and mop, tidy up, take out the trash',
+  '<strong>Kitchen:</strong> wipe the counters, clean the sink, wipe the outside of appliances, sweep and mop',
+  '<strong>Bedrooms:</strong> dust, make beds, wipe mirrors, sweep and mop',
+  '<strong>Bathrooms:</strong> clean the toilet, sink and shower, wipe mirrors and counters, sweep and mop'
+];
+const CLEAN = {
+  regular: HOUSE,
+  deep: HOUSE.concat([
+    '<strong>Deep clean extras:</strong> scrub tiles and grout, clean behind and under furniture, baseboards, doors and light switches',
+    'Inside the microwave, dust blinds, spot-clean marks on walls, inside windows and glass we can reach without a ladder'
+  ]),
+  move: [
+    'A full clean of the empty place, floors edge to edge',
+    'Inside every cabinet, closet and drawer',
+    'Walls, doors and fixtures wiped',
+    'Kitchen and bathrooms top to bottom, grout scrubbed',
+    'Trash taken out'
+  ],
+  airbnb: [
+    'A full clean between stays',
+    'Bathroom and kitchen reset',
+    'Linen change from your supply, beds made hotel-style',
+    'Restock toilet paper, soap and guest supplies you leave for us',
+    'Check for left items or damage, with photos',
+    'Trash out and a guest-ready final check'
+  ],
+  party: HOUSE.concat([
+    '<strong>After the party:</strong> collect trash, bottles, cans, plates and cups',
+    'Wash leftover dishes, glasses and utensils',
+    'Remove spills and wipe sticky chairs, tables and sofas'
+  ]),
+  office: [
+    'Desks and workstations wiped (we don\'t touch papers or computers)',
+    'Pantry cleaned',
+    'Restrooms cleaned and refilled from your supplies',
+    'Meeting rooms and reception',
+    'Floors swept or vacuumed and mopped',
+    'All bins emptied'
+  ],
+  aircon: [
+    'We test the unit and take photos before we start',
+    'Filters washed and dried',
+    'Coil and blower (fan) cleaned',
+    'Drain pan and drain cleared',
+    'Cover and front wiped',
+    'Split type: the indoor and outdoor unit are always cleaned together',
+    'We test it again after: cooling and no dripping'
+  ],
+  sofa: [
+    'Vacuum, then shampoo and stain treatment',
+    'Steam and extraction to lift the dirt',
+    'Blower drying, so it dries in about 4 to 8 hours',
+    'Old stains may only fade, but we always do our best'
+  ],
+  grease: [
+    'Grease and solids scooped out of the trap',
+    'Trap and baffles scraped and scrubbed',
+    'Waste bagged and taken out',
+    'The area around the trap cleaned'
+  ],
+  postcon: HOUSE.concat([
+    '<strong>After construction:</strong> remove fine dust from surfaces, floors, windows and fixtures',
+    'Paint drips and cement marks on floors and glass, as much as can be removed safely'
+  ])
+};
+function cleanTitle(d) { const k = svcKind(d); return k === 'aircon' || k === 'sofa' || k === 'grease' ? "What's included" : "What we'll clean"; }
+function cleanList(d) { return CLEAN[svcKind(d)] || HOUSE; }
+function beforeList(d) {
+  const k = svcKind(d), out = [
+    "If your building needs a gate pass, work permit or our team's name or ID, please arrange it before the visit. Reply if you need our details.",
+    "For safety, give door codes in person or leave them with your building's guard or reception, not by message."
+  ];
+  if (k === 'aircon') out.push('Please clear the space around the unit and make sure there is a power outlet and water nearby. For a split type, we need safe access to the outdoor unit (balcony or service area).');
+  else if (k === 'sofa') out.push('Please clear the items on the sofa, mattress or carpet. It will need about 4 to 8 hours to dry, so plan not to use it right away.');
+  else out.push('Put away valuables and anything you don\'t want us to move.');
+  return out;
+}
+
 function confirmed(d) {
   const paid = Number(d.amount_paid) || 0, rest = Math.max(0, (Number(d.price) || 0) - paid);
   const first = mail.firstName(d.name);
@@ -123,17 +218,8 @@ function confirmed(d) {
       (rest ? mail.section(paid > 0 ? 'Paying the rest' : 'Payment', payBox(d, rest, `Please pay ${paid > 0 ? 'the rest' : 'the total'}, <strong>${mail.esc(peso(rest))}</strong>, on the day (before or after the cleaning) by ${REST_METHODS}`)) : '') +
       (overtimeLine(d) ? mail.section('If more time is needed', P(overtimeLine(d))) : '') +
       (cal ? `<p style="margin:16px 0 0;">${mail.button(cal, 'Google Calendar')}&nbsp; ${mail.button(ics, 'Apple or Outlook calendar')}</p>` : '') +
-      mail.section("What we'll clean", mail.list([
-        '<strong>Living areas:</strong> dust shelves and surfaces, wipe tables, sweep and mop, tidy up, take out the trash',
-        '<strong>Kitchen:</strong> wipe the counters, clean the sink, wipe the outside of appliances, sweep and mop',
-        '<strong>Bedrooms:</strong> dust, make beds, wipe mirrors, sweep and mop',
-        '<strong>Bathrooms:</strong> clean the toilet, sink and shower, wipe mirrors and counters, sweep and mop'
-      ]) + P('See the full list at <a href="https://tidyhausph.com/#checklist" style="color:#344B38;font-weight:bold;">tidyhausph.com</a>.')) +
-      mail.section('Before we arrive', mail.list([
-        "If your building needs a gate pass or our cleaner's name or ID, please arrange it before the visit. Reply if you need our cleaner's details.",
-        "For safety, give door codes in person or leave them with your building's guard or reception, not by message.",
-        'Put away valuables and anything you don\'t want us to move.'
-      ])) +
+      mail.section(cleanTitle(d), mail.list(cleanList(d)) + P('See the full list at <a href="https://tidyhausph.com/#checklist" style="color:#344B38;font-weight:bold;">tidyhausph.com</a>.')) +
+      mail.section('Before we arrive', mail.list(beforeList(d))) +
       policySection() +
       mail.section('Our promise', P("Before your cleaner leaves, you check the work together. If anything on the checklist was missed, we fix it right then, before you sign off.")) +
       mail.section('Thank you for choosing us', P('Every 10th cleaning is ₱500 off. You can also ask for the same cleaner next time.')) +
