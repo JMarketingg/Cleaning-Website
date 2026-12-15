@@ -255,8 +255,8 @@
   });
 
   // Optional add-ons; each checkbox has its own price (data-price). Inside cabinets is already part of move-in/out.
-  // Organizing and decluttering is ₱300 per hour.
-  var ORGANIZE_RATE = 300;
+  // Organizing and decluttering is ₱350 per hour per cleaner, minimum 2 hours (owner, Dec 15 2026).
+  var ORGANIZE_RATE = 350;
   function addonItems() {
     var moving = value('service') === 'move' || value('service') === 'postcon';
     var items = Array.prototype.slice.call(form.querySelectorAll('input[name="addon"]:checked'))
