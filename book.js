@@ -44,11 +44,12 @@
     return only === 'office' ? isOffice : !isOffice;
   }
   // Aircon: units, prices and a short summary like "1 split, 1 window (1 inverter or over 1.5HP); outdoor unit: On the balcony".
-  var AC = { window: 800, split: 1500, big: 200 };
+  var AC = { window: 800, split: 1500, bigWindow: 200, bigSplit: 300 }; // inverter: window ₱1,000, split ₱1,800
   function acCounts() { return { w: Number(value('ac_window')) || 0, s: Number(value('ac_split')) || 0, b: Number(value('ac_big')) || 0 }; }
   function acPrice() {
     var c = acCounts();
-    return c.w * AC.window + c.s * AC.split + Math.min(c.b, c.w + c.s) * AC.big;
+    var bs = Math.min(c.b, c.s), bw = Math.min(c.b - bs, c.w);
+    return c.w * AC.window + c.s * AC.split + bs * AC.bigSplit + bw * AC.bigWindow;
   }
   function acText() {
     var c = acCounts(), bits = [];
@@ -827,7 +828,7 @@
 
   function durationMinutes() { var t = teamInfo(); return t ? teamMinutes(teamCount()) : soloMinutes(); }
   function soloMinutes() {
-    if (isAircon()) { var c = acCounts(); return Math.max(60, Math.ceil((c.s * 60 + c.w * 45) / 30) * 30); }
+    if (isAircon()) { var c = acCounts(); return Math.max(60, Math.ceil((c.s * 90 + c.w * 60) / 30) * 30); }
     if (isSofa()) return Math.min(480, Math.max(120, Math.ceil(sofaSubtotal() / 1000) * 60));
     if (isGrease()) return value('gt_type') === 'commercial' ? 180 : 90;
     if (value('place') === 'office') return ((OFFICE_HOURS[value('office_size')] || 4) + addonHours()) * 60;
