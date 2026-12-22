@@ -57,10 +57,20 @@ module.exports = async function handler(req, res) {
     await client.connect();
     const lock = await client.getMailboxLock('[Gmail]/All Mail');
     try {
-      const since = new Date(Date.now() - 120 * 86400000);
+      // Only recent emails, and only ones not saved yet, so each run stays light. ?full=1 re-reads 120 days.
+      const full = (req.query || {}).full === '1' || debug;
+      const since = new Date(Date.now() - (full ? 120 : 14) * 86400000);
       // Google sends these from businessprofile-noreply@google.com (and similar); match on subject, then check the sender.
       const uids = await client.search({ since, from: 'businessprofile-noreply@google.com' }, { uid: true });
-      for (const uid of (uids || []).slice(-60)) {
+      let todo = (uids || []).slice(-60);
+      if (!full && todo.length) {
+        const rows = await crm('site_reviews?select=email_id&order=review_date.desc&limit=500');
+        const have = new Set((rows || []).map((r) => String(r.email_id || '').replace(/#\d+$/, '')));
+        const fresh = [];
+        for await (const m of client.fetch(todo, { envelope: true }, { uid: true })) if (!have.has((m.envelope && m.envelope.messageId) || `uid-${m.uid}`)) fresh.push(m.uid);
+        todo = fresh;
+      }
+      for (const uid of todo) {
         const msg = await client.fetchOne(uid, { source: true, envelope: true }, { uid: true });
         if (!msg) continue;
         const mail = await simpleParser(msg.source);
