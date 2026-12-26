@@ -35,7 +35,7 @@ module.exports = async (req, res) => {
     const bm = require('./_booking-mail');
     const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
     if (!/^[0-9a-f-]{36}$/i.test(String(b.id || ''))) return res.status(400).json({ error: 'Bad booking id' });
-    const r0 = await fetch(`${process.env.SUPABASE_URL}/rest/v1/bookings?id=eq.${b.id}&select=id,price,amount_paid,scheduled_at,scheduled_end,address_line1,notes,customer_notes,metadata,customer:customers(name,email,metadata),service:services(name),primary:technicians!bookings_technician_id_fkey(name),second:technicians!bookings_secondary_technician_id_fkey(name)`,
+    const r0 = await fetch(`${process.env.SUPABASE_URL}/rest/v1/bookings?id=eq.${b.id}&select=id,price,amount_paid,scheduled_at,scheduled_end,extra_technician_ids,address_line1,notes,customer_notes,metadata,customer:customers(name,email,metadata),service:services(name),primary:technicians!bookings_technician_id_fkey(name),second:technicians!bookings_secondary_technician_id_fkey(name)`,
       { headers: { apikey: key, Authorization: `Bearer ${key}`, 'Accept-Profile': 'app' } });
     const [bk] = r0.ok ? await r0.json() : [];
     if (!bk) return res.status(404).json({ error: 'Booking not found' });
@@ -44,6 +44,13 @@ module.exports = async (req, res) => {
       const r1 = await fetch(`${process.env.SUPABASE_URL}/rest/v1/booking_line_items?booking_id=eq.${b.id}&select=name,quantity,unit_price,line_total,sort_order&order=sort_order.asc`,
         { headers: { apikey: key, Authorization: `Bearer ${key}`, 'Accept-Profile': 'app' } });
       if (r1.ok) bk.items = await r1.json();
+    } catch (_) {}
+    // Cleaners 3 and up. Separate request so a failure never blocks the email.
+    try {
+      const ids = (bk.extra_technician_ids || []).filter((x) => /^[0-9a-f-]{36}$/i.test(x));
+      const r2 = ids.length ? await fetch(`${process.env.SUPABASE_URL}/rest/v1/technicians?id=in.(${ids.join(',')})&select=name`,
+        { headers: { apikey: key, Authorization: `Bearer ${key}`, 'Accept-Profile': 'app' } }) : null;
+      if (r2 && r2.ok) bk.extra = await r2.json();
     } catch (_) {}
     const d = bm.fromBooking(bk);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email || '')) return res.status(200).json({ ok: false, error: 'This customer has no email' });

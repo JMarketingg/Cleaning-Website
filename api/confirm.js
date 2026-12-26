@@ -98,7 +98,9 @@ async function createCrmJob(d, quoteId) {
   const times = mail.cleanTimes(d.date, d.time);
   const price = Number((String(d.price).match(/₱?\s*([\d,]+)/) || [])[1]?.replace(/,/g, '') || 0);
   const start = times ? isoFromCompact(times.start) : null;
-  const end = times ? isoFromCompact(times.end) : null;
+  // 3 cleaners from the app: keep the crew's hours from the offer (the CRM would shorten the job for 2 cleaners only).
+  const crew3 = !!(d.pick && d.pick.tech_ids.length > 2 && d.pick.end);
+  const end = crew3 ? d.pick.end : times ? isoFromCompact(times.end) : null;
 
   const [booking] = await crm('bookings', {
     method: 'POST', headers: { Prefer: 'return=representation' },
@@ -118,6 +120,7 @@ async function createCrmJob(d, quoteId) {
         deposit_required: true, deposit_amount: d.deposit ? d.deposit.deposit : null, deposit_full: !!(d.deposit && d.deposit.full),
         deposit_requested_at: new Date().toISOString(), policy_version: '2026-11', planned_technician_id: d.pick ? d.pick.tech_ids[0] : (cleaners.length === 1 ? cleaners[0].id : null),
         planned_secondary_technician_id: d.pick && d.pick.tech_ids[1] ? d.pick.tech_ids[1] : null, request_offer_id: d.pick ? d.pick.offer_id : null,
+        ...(crew3 ? { planned_extra_technician_ids: d.pick.tech_ids.slice(2), cleaners_needed: d.pick.tech_ids.length, fixed_minutes: Math.round((Date.parse(end) - Date.parse(start)) / 60000) } : {}),
         // "₱200 travel fee" in the price note means the place is outside Metro Manila.
         travel_fee: (String(d.price).match(/₱\s*([\d,]+) (?:travel|transportation) fee/i) || [])[1] ? Number(String(d.price).match(/₱\s*([\d,]+) (?:travel|transportation) fee/i)[1].replace(/,/g, '')) : null,
         // With a promo, the first visit is cheaper; regular visits after it use this price.
@@ -145,7 +148,7 @@ async function offerPick(phone) {
   const start = o.windows[o.chosen].start;
   const claims = (o.claims || []).sort((a, b) => a.seat - b.seat);
   const f = (opt) => new Date(start).toLocaleString('en-US', { timeZone: 'Asia/Manila', ...opt });
-  return { offer_id: o.id, quote_request_id: o.quote_request_id, start, label: o.windows[o.chosen].label,
+  return { offer_id: o.id, quote_request_id: o.quote_request_id, start, end: o.windows[o.chosen].end, label: o.windows[o.chosen].label,
     date: f({ weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }), time: f({ hour: 'numeric', minute: '2-digit', hour12: true }),
     cleaners: claims.map((c) => c.tech && c.tech.name).filter(Boolean), tech_ids: claims.map((c) => c.technician_id),
     // Price the owner checked before offering (deep / move-out), with the transportation fee note the CRM job reads.
