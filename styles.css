@@ -1168,3 +1168,25 @@ html:not(.js) .checklist-panels { display: grid; gap: 24px; }
 .bk-size { display: block; margin-top: 4px; font-size: 0.78em; font-weight: 500; color: var(--mute, #6E7D70); white-space: nowrap; }
 .bk-option span:has(.bk-size) { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
 .bk-option .bk-size { white-space: normal; }
+
+/* Tap a photo to see it bigger (site.js) */
+.photo-zoom { cursor: zoom-in; }
+.photo-zoom:focus-visible { outline: 3px solid var(--forest); outline-offset: 3px; }
+.pv-open { overflow: hidden; }
+.photo-view { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 16px; border: 0; background: #141E18; color: #fff; }
+.photo-view[open] { display: flex; align-items: center; justify-content: center; }
+.photo-view::backdrop { background: transparent; }
+.photo-view figure { margin: 0; text-align: center; }
+.photo-view img { display: block; max-width: min(1100px, calc(100vw - 32px)); max-height: calc(100vh - 150px); max-height: calc(100dvh - 150px); width: auto; height: auto; margin: 0 auto; border-radius: 12px; }
+.photo-view figcaption { margin-top: 12px; font-size: 1rem; }
+.photo-view small { display: block; margin-top: 2px; font-size: .9rem; opacity: .75; }
+.pv-btn { position: absolute; z-index: 1; width: 48px; height: 48px; padding: 0 0 4px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .92); color: var(--evergreen); font: 400 30px/1 var(--font); cursor: pointer; }
+.pv-btn[hidden] { display: none; }
+.pv-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.pv-close { top: 14px; right: 14px; }
+.pv-prev { left: 14px; top: calc(50% - 24px); }
+.pv-next { right: 14px; top: calc(50% - 24px); }
+/* The hero text area lies over the big photo: let taps through to the photo, but keep the text and buttons working. */
+.hero-inner { pointer-events: none; }
+.hero-inner > * > * { pointer-events: auto; }
+.hero-media::after { pointer-events: none; }
