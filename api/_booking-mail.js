@@ -193,7 +193,8 @@ const CLEAN = {
   ])
 };
 function cleanTitle(d) { const k = svcKind(d); return k === 'aircon' || k === 'sofa' || k === 'grease' ? "What's included" : "What we'll clean"; }
-function cleanList(d) { return CLEAN[svcKind(d)] || HOUSE; }
+// A booking can carry its own list (metadata.clean_list), for places the usual list doesn't fit, like a studio.
+function cleanList(d) { return (d.clean_list || []).length ? d.clean_list.map((t) => mail.esc(t)) : CLEAN[svcKind(d)] || HOUSE; }
 function beforeList(d) {
   const k = svcKind(d), out = [
     "If your building needs a gate pass, work permit or our team's name or ID, please arrange it before the visit. Reply if you need our details.",
@@ -218,7 +219,7 @@ function confirmed(d) {
       (rest ? mail.section(paid > 0 ? 'Paying the rest' : 'Payment', payBox(d, rest, `Please pay ${paid > 0 ? 'the rest' : 'the total'}, <strong>${mail.esc(peso(rest))}</strong>, on the day (before or after the cleaning) by ${REST_METHODS}`)) : '') +
       (overtimeLine(d) ? mail.section('If more time is needed', P(overtimeLine(d))) : '') +
       (cal ? `<p style="margin:16px 0 0;">${mail.button(cal, 'Google Calendar')}&nbsp; ${mail.button(ics, 'Apple or Outlook calendar')}</p>` : '') +
-      mail.section(cleanTitle(d), mail.list(cleanList(d)) + P('See the full list at <a href="https://tidyhausph.com/#checklist" style="color:#344B38;font-weight:bold;">tidyhausph.com</a>.')) +
+      mail.section(cleanTitle(d), mail.list(cleanList(d)) + ((d.clean_list || []).length ? '' : P('See the full list at <a href="https://tidyhausph.com/#checklist" style="color:#344B38;font-weight:bold;">tidyhausph.com</a>.'))) +
       mail.section('Before we arrive', mail.list(beforeList(d))) +
       policySection() +
       mail.section('Our promise', P("Before your cleaner leaves, you check the work together. If anything on the checklist was missed, we fix it right then, before you sign off.")) +
@@ -244,6 +245,7 @@ function fromBooking(b) {
     start: b.scheduled_at, hours: b.scheduled_at && b.scheduled_end ? Math.round((Date.parse(b.scheduled_end) - Date.parse(b.scheduled_at)) / 1800000) / 2 : 0, address: b.address_line1, size, price: Number(b.price) || 0, amount_paid: Number(b.amount_paid) || 0,
     items: (Array.isArray(b.items) ? b.items : []).filter((x) => x && x.name && Number(x.line_total)),
     payment: m.payment || '', notes: b.customer_notes || '', ref: /^TH-[A-Z0-9]{6}$/.test(m.ref || '') ? m.ref : '',
+    clean_list: Array.isArray(m.clean_list) ? m.clean_list.map(String) : [],
     requested_at: m.deposit_requested_at || null,
     ref_code: (b.customer && b.customer.metadata && b.customer.metadata.ref_code) || '',
     // First names only, e.g. "Maribel & Belladona".
