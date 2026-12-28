@@ -212,8 +212,7 @@ module.exports = async function handler(req, res) {
 
   d.time = addEndTime(d.service, d.size, d.time);
   const ref = /^TH-[A-Z0-9]{6}$/.test(signed.ref || '') ? signed.ref : '';
-  // Deposit policy (Nov 2026): this email asks for the 25% deposit (or the full amount if the
-  // cleaning is less than 24 hours away). "Confirmed" is sent later, when the deposit is marked paid in the CRM.
+  // Deposit policy (Nov 2026): this email asks for the 25% deposit. "Confirmed" is sent later, when the deposit is marked paid in the CRM.
   const times = mail.cleanTimes(d.date, d.time);
   const startIso = times ? isoFromCompact(times.start) : null;
   const price = Number((String(d.price).match(/₱?\s*([\d,]+)/) || [])[1]?.replace(/,/g, '') || 0);

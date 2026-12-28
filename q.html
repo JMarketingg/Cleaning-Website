@@ -78,7 +78,7 @@
       '<h1>Thank you' + (v.first_name ? ', ' + esc(v.first_name) : '') + '!</h1>' +
       (!p.paid && p.says_paid ? '<p class="ok">🙌 Thank you! We got your note that you paid for your cleaning on <b>' + esc(when) + '</b>. We\'ll message you to confirm once we see it, usually within a few hours.</p>' : '') +
       (p.says_paid && !p.paid ? '' : p.paid ? '<p class="ok">✅ Your deposit is received. Your cleaning on ' + esc(when) + ' is confirmed.</p>' :
-      '<p class="sub">Your cleaning on <b>' + esc(when) + '</b> is saved. To reserve your date, please pay the ' + (p.full ? 'full amount' : 'deposit') + ' within 24 hours.</p>' +
+      '<p class="sub">Your cleaning on <b>' + esc(when) + '</b> is saved. To reserve your date, please pay the ' + (p.full ? 'full amount' : 'deposit') + (p.soon ? ' as soon as you can.' : ' within 24 hours.') + '</p>' +
       '<div class="card"><h2>' + (p.full ? 'Amount to pay' : '25% deposit') + '</h2><div class="big">' + peso(p.deposit) + '</div>' +
       (p.rest > 0 ? '<p class="small">The rest, ' + peso(p.rest) + ', is paid on the day, before or after the cleaning.</p>' : '') +
       (p.qr && p.qr.length ? '<label>How would you like to pay?</label><div class="times" id="pm">' + p.qr.map(function (q, i) { return '<button type="button" data-i="' + i + '">' + esc(q.label) + '</button>'; }).join('') + '</div><div id="pq"></div>' : '') +
@@ -118,7 +118,7 @@
       '<label>Start time</label><div class="times">' + v.times.map(function (x) { return '<button type="button" data-k="' + esc(x.key) + '"' + (x.key === slot ? ' class="on"' : '') + '>' + esc(x.label) + '</button>'; }).join('') + '</div>' +
       '<label for="qa">Unit, building and street' + (v.city ? ' (' + esc(v.city) + ')' : '') + '</label><input type="text" id="qa" autocomplete="street-address" value="' + esc(pre.address || v.address) + '" placeholder="Unit 12B, Tower 1, Sample Residences, Ayala Ave">' +
       '<label for="qn">Anything we should know? (optional)</label><textarea id="qn" rows="2" placeholder="Parking, pets, building rules…">' + esc(pre.notes || '') + '</textarea>' +
-      '<p class="small" style="margin-top:14px">To reserve your date, a 25% deposit (' + peso(v.deposit_preview) + ') is paid by GCash, Maya or bank transfer. You\'ll see the QR after you book. Booking for tomorrow? The full amount is paid.</p>' +
+      '<p class="small" style="margin-top:14px">To reserve your date, a 25% deposit (' + peso(v.deposit_preview) + ') is paid by GCash, Maya or bank transfer. You\'ll see the QR after you book.</p>' +
       '<button class="go" id="qgo">Book my cleaning</button><div class="err" id="qe"></div></div>';
     // Month calendar in the website colors. From tomorrow, up to 3 months ahead.
     var minD = v.min_date, maxD = new Date(Date.parse(v.min_date + 'T12:00:00Z') + 90 * 864e5).toISOString().slice(0, 10);

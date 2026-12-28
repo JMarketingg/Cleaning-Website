@@ -6,23 +6,20 @@
 const mail = require('./_email');
 
 const DEPOSIT_PCT = 25;
-const DAY = 24 * 3600 * 1000;
 const peso = (n) => '₱' + Math.round(Number(n) || 0).toLocaleString('en-US');
 
-// 25% of the price, rounded UP to the next ₱50. Booking less than 24 hours ahead: the full amount.
+// 25% of the price, rounded UP to the next ₱50, for every booking.
 function depositFor(price, startIso, now = Date.now()) {
   const p = Math.max(0, Math.round(Number(price) || 0));
-  const start = startIso ? Date.parse(startIso) : NaN;
-  const full = !Number.isNaN(start) && start - now < DAY;
-  const deposit = full ? p : Math.min(p, Math.ceil((p * DEPOSIT_PCT) / 100 / 50) * 50);
-  return { price: p, deposit, rest: p - deposit, full };
+  const deposit = Math.min(p, Math.ceil((p * DEPOSIT_PCT) / 100 / 50) * 50);
+  return { price: p, deposit, rest: p - deposit, full: false, soon: Date.parse(startIso || '') - now < 24 * 3600e3 }; // always the deposit, also under 24 hours (owner, Dec 28 2026)
 }
 
 const P = (t) => `<p style="font-family:Arial,Helvetica,sans-serif;margin:0 0 8px;font-size:15px;line-height:1.6;color:#26372D;">${t}</p>`;
 
 // The cancellation policy, written the same way everywhere (emails, website, terms).
 const POLICY = [
-  `Pay ${DEPOSIT_PCT}% to reserve your date. Booking less than 24 hours ahead? Pay in full.`,
+  `Pay ${DEPOSIT_PCT}% to reserve your date. The rest is paid on the day.`,
   'Cancel or move your date 24 hours or more before: free.',
   'Cancel less than 24 hours before, or not home: the deposit is not refunded.',
   'If we cancel: full refund.'
@@ -75,7 +72,7 @@ function depositRequest(d) {
       dep.full ? ['', ''] : ['Rest, on the day', peso(dep.rest)], ['Reference', d.ref], ['Notes', customerNotes(d.notes)]]) +
       breakdown(d) +
       mail.section(dep.full ? 'How to pay' : 'How to pay your deposit', payBox(d, dep.deposit,
-        dep.full ? `Please pay <strong>${mail.esc(peso(dep.deposit))}</strong> to book` : `Please pay your <strong>${mail.esc(peso(dep.deposit))} deposit within 24 hours</strong> to reserve your date`)) +
+        dep.full ? `Please pay <strong>${mail.esc(peso(dep.deposit))}</strong> to book` : `Please pay your <strong>${mail.esc(peso(dep.deposit))} deposit ${dep.soon ? 'as soon as you can' : 'within 24 hours'}</strong> to reserve your date`)) +
       (overtimeLine(d) ? mail.section('If more time is needed', P(overtimeLine(d))) : '') +
       policySection() +
       P('By paying the deposit, you agree to our cancellation policy. Full terms: <a href="https://tidyhausph.com/terms-of-service" style="color:#344B38;font-weight:bold;">tidyhausph.com/terms-of-service</a>') +
