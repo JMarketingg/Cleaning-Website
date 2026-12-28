@@ -213,7 +213,7 @@
 
   // Estimated price per visit, by service and floor area (owner, Dec 12 2026: priced by sqm).
   // The 'bedrooms' field now holds the size tier: studio = up to 30 sqm, 1 = 31-50, 2 = 51-70, 3 = 71-100, 4+ = 101-150.
-  // Condo and Airbnb use standard prices. Move-in/out costs more than deep (empty unit, inside cabinets). Offices are quoted by hand.
+  // Regular Cleaning (value 'standard': condos, houses, apartments) and Airbnb use standard prices. Move-in/out costs more than deep (empty unit, inside cabinets). Offices are quoted by hand.
   var OFFICE_PRICES = { small: 1500, medium: 2500, large: 3800 };
   var PRICES = {
     // Dec 12 2026 sqm prices. 71+ sqm regular and 51+ sqm deep/move include 2 cleaners.
@@ -225,7 +225,7 @@
     postcon: { studio: 3000, '1': 3500, '2': 4500, '3': 6000, '4+': 7500 }
   };
   // Party cleaning (before or after) is priced like a deep clean.
-  var PRICE_TABLE = { standard: 'standard', condo: 'standard', airbnb: 'standard', deep: 'deep', move: 'move', party: 'deep', postcon: 'postcon' };
+  var PRICE_TABLE = { standard: 'standard', airbnb: 'standard', deep: 'deep', move: 'move', party: 'deep', postcon: 'postcon' };
 
   // Added for each bathroom after the first.
   var EXTRA_BATHROOM = { '2': 300, '3+': 600 };
@@ -952,7 +952,9 @@
 
   // Links like /book?area=bgc&service=deep start with those answers picked.
   var params = new URLSearchParams(window.location.search);
-  ['area', 'service'].forEach(function (name) {
+  // Condo and house cleaning are one service now, "Regular Cleaning" (owner, Dec 28 2026). Old condo links still work.
+  if (params.get('service') === 'condo') { params.set('service', 'standard'); params.set('place', 'condo'); }
+  ['area', 'service', 'place'].forEach(function (name) {
     var v = params.get(name);
     var input = v && form.querySelector('input[name="' + name + '"][value="' + CSS.escape(v) + '"]');
     if (input) input.checked = true;

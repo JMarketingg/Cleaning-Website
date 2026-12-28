@@ -5,17 +5,17 @@
 - Service area: Metro Manila (we come to you; no walk-in office)
 - Phone, WhatsApp and Viber: +63 992 309 5621
 - Hours: 8 AM to 6 PM, Monday to Sunday
-- Payment: GCash, Maya or bank transfer (InstaPay / QR Ph). A 25% deposit reserves the date (full amount if booking less than 24 hours ahead); the rest is paid on the day, before or after the cleaning
+- Payment: GCash, Maya or bank transfer (InstaPay / QR Ph). A 25% deposit reserves the date; the rest is paid on the day, before or after the cleaning
 - Cancellation: free 24+ hours before (deposit refunded or kept as credit; one free date change). Less than 24 hours before or no one home: the deposit is not refunded. Full terms: https://tidyhausph.com/terms-of-service
-- Areas: Metro Manila (no transportation fee). Transportation fee per visit: Pasay, Mandaluyong, San Juan, Pateros ₱150; Manila, Pasig, Parañaque, south Quezon City ₱250; north Quezon City, Las Piñas, Muntinlupa, Marikina, Caloocan ₱400; outside Metro Manila: ask first
+- Areas: Metro Manila. No transportation fee in Makati. Transportation fee per visit: BGC ₱100; Taguig (outside BGC), Pasay, Mandaluyong, San Juan, Pateros ₱150; Manila, Pasig, Parañaque, south Quezon City ₱250; north Quezon City, Las Piñas, Muntinlupa, Marikina, Caloocan ₱400; outside Metro Manila: ask first
 
-## Prices per visit (regular cleaning)
-- Studio ₱1,300 · 1 bedroom ₱1,500 · 2 bedrooms ₱1,900 · 3 bedrooms ₱2,500
-- Deep cleaning from ₱1,900 · Move-in/move-out from ₱2,500
+## Prices per visit (regular cleaning, same price for condos and houses)
+- Up to 30 sqm ₱1,400 · 31–50 sqm ₱1,700 · 51–70 sqm ₱2,200 · 71–100 sqm ₱2,800 · 101–150 sqm ₱3,400
+- Deep cleaning from ₱2,200 · Move-in/move-out from ₱2,500
 - Office cleaning: small (up to 50 sq m) ₱1,500 · medium (50 to 150 sq m) ₱2,500 · large (over 150 sq m) ₱3,800
 - Every 10th cleaning ₱500 off; customers can ask for the same cleaner
 - Team size: customers can add cleaners to finish faster, +₱300 per extra cleaner (up to 3 on the booking form; 4+ by custom quote). Jobs over 6 hours for one cleaner need at least 2 cleaners (+₱300)
-- Booking notice: at least 12 hours ahead; bookings less than 24 hours away are paid in full
+- Booking notice: at least 12 hours ahead
 - Party cleaning (before or after a party): same price as deep cleaning
 - Aircon cleaning per unit: window ₱800; split ₱1,500 (indoor and outdoor unit always cleaned together; the outdoor unit must be reachable from a balcony or service area); inverter window ₱1,000; inverter or over 1.5HP split ₱1,800; window deep clean ₱2,200; split pulldown ₱3,500; check-up ₱500 (deducted if you book the work); freon charging ₱1,500; reprocess ₱4,500 (freon and reprocess quoted after a check-up)
 - Sofa, mattress and carpet cleaning (shampoo, steam, dry): 2-seater ₱1,500, 3-seater ₱2,200, 4-seater ₱2,900, 5-seater ₱3,600, 6-seater ₱4,200; chairs ₱500 to ₱1,200; mattress single ₱1,000, double ₱1,800, queen ₱2,400, king ₱3,000; carpet small ₱1,000, medium ₱1,800, large ₱2,800, wall-to-wall ₱40 per sq ft; pet bed ₱600; minimum ₱2,000 per booking
@@ -27,8 +27,8 @@
 
 ## Pages
 - [Book online](https://tidyhausph.com/book)
-- [House cleaning](https://tidyhausph.com/house-cleaning)
-- [Condo cleaning](https://tidyhausph.com/condo-cleaning)
+- [Regular cleaning (houses and condos)](https://tidyhausph.com/house-cleaning)
+- [Regular cleaning for condos](https://tidyhausph.com/condo-cleaning)
 - [Deep cleaning](https://tidyhausph.com/deep-cleaning)
 - [Aircon cleaning](https://tidyhausph.com/aircon-cleaning)
 - [Party cleaning](https://tidyhausph.com/party-cleaning)

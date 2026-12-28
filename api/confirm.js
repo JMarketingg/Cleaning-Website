@@ -83,11 +83,11 @@ async function createCrmJob(d, quoteId) {
     });
   }
 
-  // Match the service by its first word (Standard, Condo, Deep, Move, Airbnb, Office).
+  // Match the service by its first word (Regular, Deep, Move, Airbnb, Office).
   const services = await crm(`services?select=id,name&business_id=eq.${biz.id}&active=eq.true`);
   const first = String(d.service).split(/[\s/&-]+/)[0].toLowerCase();
   const service = services.find((s) => s.name.toLowerCase().startsWith(first)) ||
-    (first === 'standard' ? services.find((s) => /^house|^standard/i.test(s.name)) : null);
+    (/^(regular|standard|condo|house)$/.test(first) ? services.find((s) => /^(regular|standard)/i.test(s.name)) : null);
 
   // Aircon jobs go to the AC cleaner (bio says "Aircon cleaner"); cleaning jobs to the cleaners. If exactly one fits, plan them.
   const allTechs = await crm(`technicians?select=id,bio_blurb&business_id=eq.${biz.id}&active=eq.true`);
@@ -203,6 +203,8 @@ module.exports = async function handler(req, res) {
   // The email and phone come from the signed link, so the link can't be reused to email anyone else.
   d.email = signed.email || '';
   d.phone = signed.phone || '';
+  // Requests sent before Dec 28 2026 still say Condo or Standard: both are Regular Cleaning now.
+  d.service = d.service.replace(/^(condo|standard home) cleaning$/i, 'Regular Cleaning');
   if (!d.name || !d.service || !d.date || !d.time || !d.price) {
     return res.status(400).json({ ok: false, error: 'Fill in name, service, date, time and price' });
   }
