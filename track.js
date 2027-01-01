@@ -24,11 +24,20 @@
   var sid;
   try { sid = sessionStorage.getItem('th_sid') || id(); sessionStorage.setItem('th_sid', sid); } catch (e) { sid = id(); }
 
+  // Remember how they found us for 30 days (Google, Facebook, an ad...), so the booking form can send it (book.js, sourceRef).
+  // The Book button on the Google Business Profile adds rwg_token to the link.
+  var utm = params.get('utm_source') || (params.get('rwg_token') ? 'google_profile' : null);
+  var outside = '';
+  try { outside = document.referrer && !/(^|\.)tidyhausph\.com$/.test(new window.URL(document.referrer).hostname) ? new window.URL(document.referrer).origin + '/' : ''; } catch (e) {}
+  var app = /FBAN|FBAV|FB_IAB/.test(navigator.userAgent) ? 'facebook' : /Instagram/.test(navigator.userAgent) ? 'instagram' : '';
+  var came = utm ? 'https://tidyhausph.com/?utm_source=' + encodeURIComponent(utm) : outside || (app ? 'https://tidyhausph.com/?utm_source=' + app : '');
+  if (came) store('th_src', Date.now() + '|' + came);
+
   function send(events) {
     var body = JSON.stringify({
       vid: vid, ref: document.referrer, tz: (Intl.DateTimeFormat().resolvedOptions() || {}).timeZone,
       screen: screen.width + 'x' + screen.height,
-      utm_source: params.get('utm_source'), utm_medium: params.get('utm_medium'), utm_campaign: params.get('utm_campaign'),
+      utm_source: utm, utm_medium: params.get('utm_medium'), utm_campaign: params.get('utm_campaign'),
       events: events
     });
     // Plain text keeps it a simple request (no CORS preflight) and lets it finish as the page closes.

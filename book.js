@@ -404,7 +404,7 @@
     var area = value('area') === 'other' ? value('area_other') : label('area');
     try {
       fetch(CRM_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ stage: 'lead', name: value('name'), phone: value('phone'), email: value('email'), area: area, channel: 'website', ref: document.referrer, vid: readVid() }) })
+        body: JSON.stringify({ stage: 'lead', name: value('name'), phone: value('phone'), email: value('email'), area: area, channel: 'website', ref: sourceRef(), vid: readVid() }) })
         .then(function (r) { return r.json(); }).then(function (d) { if (d && d.id) { leadId = d.id; saveProgressSoon(); } }).catch(function () {});
     } catch (e) {}
     if (window.thTrack) window.thTrack('quote_step', 'lead_saved');
@@ -427,6 +427,11 @@
   var progressTimer = null;
   function saveProgressSoon() { clearTimeout(progressTimer); progressTimer = setTimeout(sendProgress, 800); }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') sendProgress(); });
+  // How they first found us (saved by track.js). Falls back to the page before this one.
+  function sourceRef() {
+    try { var v = (localStorage.getItem('th_src') || '').split('|'); if (v[1] && Date.now() - v[0] < 30 * 864e5) return v.slice(1).join('|'); } catch (e) {}
+    return document.referrer;
+  }
   function readVid() { try { return localStorage.getItem('th_vid') || ''; } catch (e) { return ''; } }
 
   // Tap-to-add notes: picked chips go into the notes sent with the booking.
@@ -568,7 +573,7 @@
       notes: [allNotes(), requestMode() ? 'Times that work (confirm one): ' + reqText() : ''].concat(extra).filter(Boolean).join('\n'),
       channel: 'website',
       stage: 'hot', lead_id: leadId, email: value('email'), vid: readVid(),
-      ref: document.referrer
+      ref: sourceRef()
     };
     try {
       fetch(CRM_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true })
