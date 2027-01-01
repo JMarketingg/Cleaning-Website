@@ -421,7 +421,7 @@
       service: label('service'), place: isItems() ? (itemLabel() + ': ') + itemText() : label('place'),
       bedrooms: isOffice || isItems() ? '' : label('bedrooms'), bathrooms: isOffice || isItems() ? '' : label('bathrooms'), office_size: isOffice ? label('office_size') : '',
       frequency: label('frequency'), date: value('date'), time: label('time'), building: fullAddress(),
-      notes: [value('payment') ? 'Payment: ' + label('payment') : '', addonText() ? 'Add-ons: ' + addonText() : '', allNotes()].filter(Boolean).join('\n') };
+      notes: [prefText(), value('payment') ? 'Payment: ' + label('payment') : '', addonText() ? 'Add-ons: ' + addonText() : '', allNotes()].filter(Boolean).join('\n') };
     try { fetch(CRM_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(function () {}); } catch (e) {}
   }
   var progressTimer = null;
