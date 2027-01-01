@@ -395,6 +395,8 @@
   // Copy of the request for the CRM's Quote Requests list. It never blocks the
   // customer: the emails from /api/quote are the main record.
   var CRM_URL = 'https://tidyhaus-crm.vercel.app/api/quote';
+  // Links from our Messenger replies end in ?from=messenger. Read once when the page loads.
+  var CHANNEL = new URLSearchParams(window.location.search).get('from') === 'messenger' ? 'messenger' : 'website';
   // Step 2 (contact) saves a lead right away, so we can call back even if the rest isn't finished.
   var leadId = null, leadSent = '';
   function sendLead() {
@@ -404,7 +406,7 @@
     var area = value('area') === 'other' ? value('area_other') : label('area');
     try {
       fetch(CRM_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ stage: 'lead', name: value('name'), phone: value('phone'), email: value('email'), area: area, channel: 'website', ref: sourceRef(), vid: readVid() }) })
+        body: JSON.stringify({ stage: 'lead', name: value('name'), phone: value('phone'), email: value('email'), area: area, channel: CHANNEL, ref: sourceRef(), vid: readVid() }) })
         .then(function (r) { return r.json(); }).then(function (d) { if (d && d.id) { leadId = d.id; saveProgressSoon(); } }).catch(function () {});
     } catch (e) {}
     if (window.thTrack) window.thTrack('quote_step', 'lead_saved');
@@ -571,7 +573,7 @@
       time: requestMode() ? reqText() : label('time'),
       building: fullAddress(),
       notes: [allNotes(), requestMode() ? 'Times that work (confirm one): ' + reqText() : ''].concat(extra).filter(Boolean).join('\n'),
-      channel: 'website',
+      channel: CHANNEL,
       stage: 'hot', lead_id: leadId, email: value('email'), vid: readVid(),
       ref: sourceRef()
     };
