@@ -3,7 +3,9 @@
 // For each finished TidyHaus job:
 //  1. About 2 hours after it's finished, send ONE text (if texting is set up) and ONE email
 //     asking for a Google review. Every customer is asked the same way (no filtering).
-//  2. If they haven't clicked after 2 days, send ONE reminder text. Never more than 2 texts per job.
+//  2. If they haven't clicked after 2 days, send ONE reminder: a text if the first text went out, or else an email.
+//     (Before, the reminder was text only, so nobody ever got one.)
+//  Texts go out only when the CRM says texts are live (app.th_msg_settings), and never to people who tapped Stop.
 // Rules: texts only 8 AM to 8 PM Manila time; never to people on the do-not-contact list;
 // never for cancelled, refunded or complaint jobs; a claim on each job stops double sends.
 //
@@ -11,7 +13,7 @@
 //   REVIEW_CRON_SECRET   the scheduler must send this in the x-cron-secret header
 //   REVIEW_MODE          "test" (default): sends only to the owner, nothing is saved on jobs
 //                        "live": sends to real customers
-//   OWNER_TEST_PHONE     owner's mobile for test mode, e.g. 09923095621
+//   OWNER_TEST_PHONE     owner's mobile for test mode, e.g. 09171234567
 //   OWNER_EMAIL, FROM_EMAIL, RESEND_API_KEY, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 //   SEMAPHORE_API_KEY, SEMAPHORE_SENDER   texting (Semaphore). Without them, only emails are sent.
 const crypto = require('crypto');
@@ -47,8 +49,8 @@ function crewNames(b) {
 function smsText(b, token, reminder) {
   const tech = crewNames(b);
   return reminder
-    ? `Hi ${first(b.customer && b.customer.name)}, just a friendly reminder from ${BUSINESS}: if you have a minute, we'd love a quick Google review. ${shortLink(token, 'sms')} To stop these messages: ${stopLink(token)}`
-    : `Hi ${first(b.customer && b.customer.name)}, thanks for choosing ${BUSINESS}! If ${tech} did a great job, would you leave us a quick Google review? ${shortLink(token, 'sms')} To stop these messages: ${stopLink(token)}`;
+    ? `Hi ${first(b.customer && b.customer.name)}, a friendly reminder from ${BUSINESS}: could you leave ${tech} a quick review? ${shortLink(token, 'sms')} Stop: ${stopLink(token)}`
+    : `Thanks for choosing ${BUSINESS}! Could you leave ${tech} a quick review? ${shortLink(token, 'sms')} Stop: ${stopLink(token)}`;
 }
 
 // Personal email: no logo or images, one small button, so Gmail puts it in Primary, not Promotions.
@@ -79,10 +81,19 @@ function fromPerson() {
   return `Jiyah from ${BUSINESS} <${addr}>`;
 }
 
-async function sendSms(to, text) {
-  const { SEMAPHORE_API_KEY, SEMAPHORE_SENDER } = process.env;
+// Live texts, decided in the CRM. null = no texts.
+async function textsLive() {
+  if (!process.env.SEMAPHORE_API_KEY) return null;
+  try { const [s] = await crm('th_msg_settings?select=texts_mode,live_at,sender_name,off_kinds&id=eq.1'); return s && s.texts_mode === 'auto' && s.live_at ? { sender: s.sender_name || process.env.SEMAPHORE_SENDER_NAME || process.env.SEMAPHORE_SENDER || '' } : null; }
+  catch (e) { console.error('[review texts]', e.message); return null; }
+}
+async function stopped(phone) { return (await crm(`th_text_stops?select=phone&phone=eq.${phone}&stopped_at=not.is.null&limit=1`)).length > 0; }
+const plain = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[‘’]/g, "'").replace(/[^\x20-\x7e]/g, '');
+
+async function sendSms(to, text, sender) {
+  const { SEMAPHORE_API_KEY } = process.env, SEMAPHORE_SENDER = sender || process.env.SEMAPHORE_SENDER_NAME || process.env.SEMAPHORE_SENDER;
   if (!SEMAPHORE_API_KEY) return 'not_set_up';
-  const body = new URLSearchParams({ apikey: SEMAPHORE_API_KEY, number: to, message: text });
+  const body = new URLSearchParams({ apikey: SEMAPHORE_API_KEY, number: to, message: plain(text) });
   if (SEMAPHORE_SENDER) body.set('sendername', SEMAPHORE_SENDER);
   const r = await fetch('https://api.semaphore.co/api/v4/messages', { method: 'POST', body });
   const j = await r.json().catch(() => null);
@@ -115,7 +126,7 @@ async function claim(id, column) {
   return rows.length === 1;
 }
 
-const SELECT = 'id,status,payment_status,completed_at,review_token,review_clicked_at,review_req_sent_at,review_req_reminder_at,review_req_complaint,metadata,' +
+const SELECT = 'id,status,review_req_sms_status,review_req_email_status,payment_status,completed_at,review_token,review_clicked_at,review_req_sent_at,review_req_reminder_at,review_req_complaint,metadata,' +
   'customer:customers(name,phone,email),technician:technicians!bookings_technician_id_fkey(name),second:technicians!bookings_secondary_technician_id_fkey(name),business:businesses!inner(slug)';
 
 module.exports = async function handler(req, res) {
@@ -133,24 +144,24 @@ module.exports = async function handler(req, res) {
     const sample = b || { customer: { name: 'Test Customer' }, technician: { name: 'Kristine' }, review_token: 'test' };
     const token = sample.review_token || 'test';
     const phone = phMobile(process.env.OWNER_TEST_PHONE);
-    out.sms = phone ? await sendSms(phone, '[TEST] ' + smsText(sample, token, false)).catch((e) => 'error: ' + e.message) : 'no OWNER_TEST_PHONE';
+    out.sms = phone ? await sendSms(phone, '[Sample] ' + smsText(sample, token, false)).catch((e) => 'error: ' + e.message) : 'no OWNER_TEST_PHONE';
     out.email = process.env.OWNER_EMAIL ? await sendEmail(process.env.OWNER_EMAIL, `[TEST] Quick favor, ${first(sample.customer && sample.customer.name)}?`, emailHtml(sample, token), emailText(sample, token)).catch((e) => 'error: ' + e.message) : 'no OWNER_EMAIL';
     return res.status(200).json(out);
   }
 
-  const now = Date.now();
+  const now = Date.now(), live_sms = await textsLive();
   // 1. First request: finished at least 2 hours ago, within the last 7 days, not asked yet.
   const due = await crm(`bookings?select=${SELECT}&business.slug=eq.tidyhaus&status=eq.completed&review_req_sent_at=is.null` +
     `&completed_at=lte.${new Date(now - 2 * HOUR).toISOString()}&completed_at=gte.${new Date(now - 7 * 24 * HOUR).toISOString()}&limit=20`);
   for (const b of due) {
     const c = b.customer || {};
-    const phone = phMobile(c.phone);
+    let phone = phMobile(c.phone); if (phone && live_sms && await stopped(phone)) phone = null;
     const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email || '') ? c.email : null;
     if (b.review_req_complaint || ['refunded', 'void'].includes(b.payment_status) || (b.metadata && b.metadata.complaint)) { out.skipped.push([b.id, 'complaint/refund']); continue; }
     if (!phone && !email) { out.skipped.push([b.id, 'no contact']); continue; }
     if (await blocked(c.phone, email)) { await claim(b.id, 'review_req_sent_at'); out.skipped.push([b.id, 'do not contact']); continue; }
     // Texts wait for the morning; if there is no texting at all, the email can go any time.
-    const willText = phone && process.env.SEMAPHORE_API_KEY;
+    const willText = phone && live_sms;
     // Phone only and no texting yet: wait, so the customer still gets a text once texting is set up.
     if (!willText && !email) { out.skipped.push([b.id, 'waiting for texting']); continue; }
     if (willText && !textsAllowed) { out.skipped.push([b.id, 'quiet hours']); continue; }
@@ -161,24 +172,30 @@ module.exports = async function handler(req, res) {
       await crm(`bookings?id=eq.${b.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ review_token: token }) });
     }
     const patch = {};
-    if (phone) patch.review_req_sms_status = await sendSms(phone, smsText(b, token, false)).catch((e) => 'error: ' + e.message.slice(0, 120));
+    if (phone) patch.review_req_sms_status = !live_sms ? 'not_set_up' : await sendSms(phone, smsText(b, token, false), live_sms.sender).catch((e) => 'error: ' + e.message.slice(0, 120));
     if (email) patch.review_req_email_status = await sendEmail(email, `Quick favor, ${first(c.name)}?`, emailHtml(b, token), emailText(b, token)).catch((e) => 'error: ' + e.message.slice(0, 120));
     await crm(`bookings?id=eq.${b.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(patch) });
     out.sent++;
   }
 
-  // 2. One reminder text: asked 2+ days ago, no click, a text actually went out, no reminder yet.
-  if (textsAllowed && process.env.SEMAPHORE_API_KEY) {
+  // 2. One reminder: asked 2 to 10 days ago, no click, no reminder yet.
+  if (textsAllowed) {
     const late = await crm(`bookings?select=${SELECT}&business.slug=eq.tidyhaus&status=eq.completed&review_req_reminder_at=is.null&review_clicked_at=is.null` +
-      `&review_req_sent_at=lte.${new Date(now - 48 * HOUR).toISOString()}&review_req_sent_at=gte.${new Date(now - 10 * 24 * HOUR).toISOString()}&review_req_sms_status=not.like.error*&review_req_sms_status=neq.not_set_up&limit=20`);
+      `&review_req_sent_at=lte.${new Date(now - 48 * HOUR).toISOString()}&review_req_sent_at=gte.${new Date(now - 10 * 24 * HOUR).toISOString()}&limit=20`);
     for (const b of late) {
       const c = b.customer || {};
-      const phone = phMobile(c.phone);
-      if (!phone || !b.review_token || b.review_req_complaint || ['refunded', 'void'].includes(b.payment_status)) continue;
+      let phone = phMobile(c.phone); const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email || '') ? c.email : null;
+      if (!b.review_token || b.review_req_complaint || (b.metadata && b.metadata.complaint) || ['refunded', 'void'].includes(b.payment_status)) continue;
       if (await blocked(c.phone, c.email)) continue;
+      const texted = b.review_req_sms_status && !/^(error|not_set_up)/.test(b.review_req_sms_status);
+      if (phone && (!texted || !live_sms || await stopped(phone))) phone = null;
+      if (!phone && !(email && b.review_req_email_status === 'sent')) continue;
       if (!(await claim(b.id, 'review_req_reminder_at'))) continue;
-      await sendSms(phone, smsText(b, b.review_token, true)).catch((e) => console.error('[review reminder]', b.id, e.message));
-      out.reminders++;
+      try {
+        if (phone) await sendSms(phone, smsText(b, b.review_token, true), live_sms.sender);
+        else await sendEmail(email, `A small reminder, ${first(c.name)}`, emailHtml(b, b.review_token).replace('Thank you for choosing', 'Just a small reminder. Thank you again for choosing'), emailText(b, b.review_token).replace('Thank you for choosing', 'Just a small reminder. Thank you again for choosing'));
+        out.reminders++;
+      } catch (e) { console.error('[review reminder]', b.id, e.message); }
     }
   }
   return res.status(200).json(out);
