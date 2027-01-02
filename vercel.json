@@ -9,6 +9,13 @@
       "schedule": "0 1 * * *"
     }
   ],
+  "redirects": [
+    {
+      "source": "/:page(tech|tech.html|cleaner|cleaners|open-jobs|jobs|app|login)",
+      "destination": "https://tidyhaus-crm.vercel.app/tech.html",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/q/:t",
